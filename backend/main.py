@@ -66,7 +66,11 @@ def health():
 from routers import auth, users, posts, forums, podcasts, jobs, experts, temoignages, dashboard, ressources, annuaire_services, photos, stats, uploads, messaging, moderation, admin, verification
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-os.makedirs(os.path.join(STATIC_DIR, "avatars"), exist_ok=True)
+try:
+    os.makedirs(os.path.join(STATIC_DIR, "avatars"), exist_ok=True)
+except OSError:
+    # Système de fichiers en lecture seule (ex. Vercel) : les avatars passent par Cloudinary
+    pass
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])

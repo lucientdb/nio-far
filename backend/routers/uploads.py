@@ -82,8 +82,14 @@ def _save_file(upload: UploadFile, dest_dir: Path, max_size: int, allowed_types:
     if _cloudinary_config():
         return _upload_to_cloudinary(content, filename, folder=f"nio-far/{dest_dir.name}")
 
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    (dest_dir / filename).write_bytes(content)
+    try:
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        (dest_dir / filename).write_bytes(content)
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Envoi de photo indisponible : configurez Cloudinary (CLOUDINARY_*) sur le serveur.",
+        ) from exc
 
     # Retourner l'URL publique relative
     return f"/static/{dest_dir.name}/{filename}"
