@@ -5,8 +5,15 @@ import type { NextConfig } from "next";
 const BACKEND = (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // Ne pas retirer la barre oblique finale de /api/xxx/ : sinon Next redirige vers /api/xxx,
+  // FastAPI redirige à son tour vers son propre domaine et le navigateur bloque (CORS).
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     return [
+      {
+        source: "/api/:path*/",
+        destination: `${BACKEND}/api/:path*/`,
+      },
       {
         source: "/api/:path*",
         destination: `${BACKEND}/api/:path*`,
