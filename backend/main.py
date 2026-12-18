@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.routing import Match
 
 app = FastAPI(
     title="Inclusion Sénégal API",
@@ -51,6 +52,39 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(PrivateNetworkMiddleware)
+
+# Pas de redirection « / final » : derrière le proxy du site, FastAPI redirigeait vers
+# sa propre adresse, le navigateur perdait l'en-tête Authorization et l'utilisateur
+# était déconnecté. On accepte donc /api/xxx et /api/xxx/ sans redirection.
+app.router.redirect_slashes = False
+
+
+class TrailingSlashMiddleware:
+    """Si /chemin n'existe pas mais /chemin/ oui (ou l'inverse), réécrit la requête en interne."""
+
+    def __init__(self, asgi_app):
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope["path"]
+            if path != "/" and not self._matches(scope, path):
+                alt = path[:-1] if path.endswith("/") else path + "/"
+                if self._matches(scope, alt):
+                    scope = dict(scope, path=alt, raw_path=alt.encode())
+        await self.app(scope, receive, send)
+
+    @staticmethod
+    def _matches(scope, path) -> bool:
+        probe = dict(scope, path=path)
+        for route in app.router.routes:
+            match, _ = route.matches(probe)
+            if match == Match.FULL:
+                return True
+        return False
+
+
+app.add_middleware(TrailingSlashMiddleware)
 
 
 @app.get("/")
