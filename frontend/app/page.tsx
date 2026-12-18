@@ -7,7 +7,6 @@ import {
   Briefcase,
   Clock,
   Heart,
-  MapPin,
   MessageCircle,
   Mic,
   Play,
@@ -216,16 +215,6 @@ export default function HomePage() {
 
         <div className="relative max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10 items-center">
           <div>
-            <span className="inline-flex flex-col items-center gap-1 bg-white border-2 border-emerald-700 text-emerald-800 text-sm font-bold px-4 py-2 rounded-full mb-5 shadow-md">
-  <span className="flex items-center gap-2">
-    <span className="w-2 h-2 bg-emerald-700 rounded-full animate-pulse" />
-    Nio-Far
-  </span>
-  <span className="flex items-center gap-1 text-sm font-semibold text-emerald-700">
-    <MapPin className="h-3.5 w-3.5" />
-    Sénégal · Plateforme inclusive
-  </span>
-</span>
             <h1 className="text-5xl md:text-6xl font-black text-gray-900 leading-tight mb-4">
               Ensemble,{" "}
               <span className="text-emerald-700 relative">
