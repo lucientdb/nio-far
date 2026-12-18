@@ -457,7 +457,7 @@ export default function Navbar() {
             /* ===== UTILISATEUR NON CONNECTÉ ===== */
             <Link
               href="/connexion"
-              className="text-base text-white px-5 py-2.5 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors shadow-md hover:shadow-lg"
+              className="whitespace-nowrap shrink-0 text-base text-white px-5 py-2.5 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors shadow-md hover:shadow-lg"
             >
               Se connecter
             </Link>
