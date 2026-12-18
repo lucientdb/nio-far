@@ -4,14 +4,21 @@ Permet aux modérateurs et admins de gérer le contenu en attente
 """
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Literal
+from pydantic import BaseModel, Field
 from database import get_db
 from models.user import User
-from models.post import Post
+from models.post import Post, PostStatut
 from models.content import Temoignage, Podcast, Signalement
-from core.deps import require_moderateur
+from core.deps import require_moderateur, get_current_user
 
-router = APIRouter(prefix="/moderation", tags=["Modération"])
+router = APIRouter()
+
+
+class SignalementCreate(BaseModel):
+    cible_type: Literal["post", "commentaire", "temoignage", "podcast", "message"]
+    cible_id: int
+    raison: str = Field(min_length=3, max_length=2000)
 
 
 @router.get("/queue")
@@ -22,7 +29,7 @@ def get_moderation_queue(
     """
     Récupère tout le contenu en attente de modération
     """
-    posts_pending = db.query(Post).filter(Post.est_publie == False).all()
+    posts_pending = db.query(Post).filter(Post.statut == PostStatut.en_attente).all()
     temoignages_pending = db.query(Temoignage).filter(Temoignage.est_publie == False).all()
     podcasts_pending = db.query(Podcast).filter(Podcast.est_publie == False).all()
     
@@ -75,6 +82,7 @@ def approve_post(
         raise HTTPException(status_code=404, detail="Post non trouvé")
     
     post.est_publie = True
+    post.statut = PostStatut.approuve
     db.commit()
     return {"message": "Post approuvé", "post_id": post_id}
 
@@ -179,23 +187,22 @@ def get_signalements(
     ]
 
 
-@router.post("/signaler")
+@router.post("/signaler", status_code=201)
 def signaler_contenu(
-    cible_type: str,
-    cible_id: int,
-    raison: str,
+    data: SignalementCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_moderateur)
+    current_user: User = Depends(get_current_user)
 ):
-    """Signaler du contenu inapproprié"""
+    """Signaler du contenu inapproprié (tout utilisateur connecté)"""
     signalement = Signalement(
-        cible_type=cible_type,
-        cible_id=cible_id,
-        raison=raison,
-        auteur_id=current_user.id
+        cible_type=data.cible_type,
+        cible_id=data.cible_id,
+        raison=data.raison.strip(),
+        user_id=current_user.id
     )
     db.add(signalement)
     db.commit()
+    db.refresh(signalement)
     return {"message": "Contenu signalé", "signalement_id": signalement.id}
 
 

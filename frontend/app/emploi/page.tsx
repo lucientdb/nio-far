@@ -2,7 +2,9 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { getJobs, type Job } from "@/services/jobs";
-import { getStoredUser } from "@/lib/auth";
+import { getStoredUser, isAuthenticated } from "@/lib/auth";
+import { sendMessage } from "@/services/messaging";
+import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import {
   Search, MapPin, Briefcase, Clock, ChevronRight, Filter,
@@ -31,6 +33,7 @@ type Offre = {
   sauvegarde: boolean;
   verifie: boolean;
   avatarBg: string;
+  auteurId: number;
 };
 
 type Filtre = {
@@ -74,6 +77,7 @@ function jobToOffre(j: Job, index: number): Offre {
     sauvegarde: false,
     verifie: j.est_actif,
     avatarBg: AVATAR_BGS[index % AVATAR_BGS.length],
+    auteurId: j.auteur.id,
   };
 }
 
@@ -84,7 +88,35 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
   }, [onClose]);
   
   const modalRef = useClickOutside<HTMLDivElement>(handleClose);
-  
+  const router = useRouter();
+  const [postulerEtat, setPostulerEtat] = useState<"idle" | "envoi" | "ok" | "erreur">("idle");
+  const [postulerMessage, setPostulerMessage] = useState("");
+
+  const handlePostuler = async () => {
+    if (!isAuthenticated()) {
+      router.push("/connexion");
+      return;
+    }
+    const me = getStoredUser();
+    if (me && me.id === offre.auteurId) {
+      setPostulerEtat("erreur");
+      setPostulerMessage("Vous êtes l'auteur de cette offre.");
+      return;
+    }
+    setPostulerEtat("envoi");
+    try {
+      await sendMessage(
+        offre.auteurId,
+        `Bonjour, je souhaite postuler à votre offre « ${offre.titre} » (${offre.entreprise}). Je reste disponible pour échanger et vous transmettre mon CV.`
+      );
+      setPostulerEtat("ok");
+      setPostulerMessage("Candidature envoyée ! Le recruteur vous répondra dans votre messagerie.");
+    } catch (e: any) {
+      setPostulerEtat("erreur");
+      setPostulerMessage(e?.response?.data?.detail || "Impossible d'envoyer la candidature. Réessayez.");
+    }
+  };
+
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="modal-offre-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div ref={modalRef} className="bg-white rounded-3xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -163,6 +195,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </div>
 
           {/* Avantages */}
+          {offre.avantages.length > 0 && (
           <div>
             <p className="text-sm font-black text-gray-700 uppercase tracking-wide mb-3">Avantages & aménagements</p>
             <div className="grid grid-cols-2 gap-2">
@@ -173,11 +206,25 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
               ))}
             </div>
           </div>
+          )}
 
           {/* Actions */}
+          {postulerMessage && (
+            <p
+              role="status"
+              className={`text-sm font-semibold rounded-xl px-4 py-3 ${postulerEtat === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
+            >
+              {postulerMessage}
+            </p>
+          )}
           <div className="flex gap-3 pt-2 border-t border-gray-100">
-            <button className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2">
-              <ExternalLink size={18} /> Postuler maintenant
+            <button
+              onClick={handlePostuler}
+              disabled={postulerEtat === "envoi" || postulerEtat === "ok"}
+              className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <ExternalLink size={18} />
+              {postulerEtat === "envoi" ? "Envoi..." : postulerEtat === "ok" ? "Candidature envoyée" : "Postuler maintenant"}
             </button>
             <button aria-label="Partager cette offre" className="w-12 h-12 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
               <Share2 size={18} />

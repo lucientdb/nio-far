@@ -1,12 +1,19 @@
 """
-Router pour l'upload de fichiers (avatars, documents de certification).
-- POST /api/uploads/avatar      → remplace l'avatar de l'utilisateur connecté
-- POST /api/uploads/certification → soumet un document de certification
+Router pour l'upload de fichiers.
+- POST /api/uploads/avatar → remplace l'avatar de l'utilisateur connecté
+
+Si CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET sont définis,
+les images sont envoyées sur Cloudinary (indispensable sur un hébergeur dont le
+disque est effacé à chaque redémarrage, comme Render gratuit). Sinon elles sont
+stockées localement dans backend/static/avatars.
 """
+import hashlib
 import os
+import time
 import uuid
 from pathlib import Path
 
+import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
@@ -26,8 +33,36 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_AVATAR_SIZE = 5 * 1024 * 1024       # 5 MB
 
 
+def _cloudinary_config() -> tuple[str, str, str] | None:
+    cloud = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    key = os.getenv("CLOUDINARY_API_KEY", "").strip()
+    secret = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+    if cloud and key and secret and not cloud.startswith("ton_"):
+        return cloud, key, secret
+    return None
+
+
+def _upload_to_cloudinary(content: bytes, filename: str, folder: str) -> str:
+    cloud, key, secret = _cloudinary_config()
+    timestamp = str(int(time.time()))
+    to_sign = f"folder={folder}&timestamp={timestamp}{secret}"
+    signature = hashlib.sha1(to_sign.encode("utf-8")).hexdigest()
+    try:
+        with httpx.Client(timeout=60.0) as client:
+            resp = client.post(
+                f"https://api.cloudinary.com/v1_1/{cloud}/image/upload",
+                data={"api_key": key, "timestamp": timestamp, "folder": folder, "signature": signature},
+                files={"file": (filename, content)},
+            )
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Impossible de contacter le service d'images.") from exc
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=502, detail="Échec de l'envoi de l'image.")
+    return resp.json()["secure_url"]
+
+
 def _save_file(upload: UploadFile, dest_dir: Path, max_size: int, allowed_types: set) -> str:
-    """Enregistre un fichier uploadé et retourne le chemin relatif."""
+    """Enregistre un fichier uploadé et retourne son URL (Cloudinary ou /static/...)."""
     if upload.content_type not in allowed_types:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -43,6 +78,10 @@ def _save_file(upload: UploadFile, dest_dir: Path, max_size: int, allowed_types:
 
     ext = Path(upload.filename or "file").suffix or ".bin"
     filename = f"{uuid.uuid4().hex}{ext}"
+
+    if _cloudinary_config():
+        return _upload_to_cloudinary(content, filename, folder=f"nio-far/{dest_dir.name}")
+
     dest_dir.mkdir(parents=True, exist_ok=True)
     (dest_dir / filename).write_bytes(content)
 
@@ -65,7 +104,7 @@ def upload_avatar(
 
     # Supprimer l'ancien avatar local si existant
     if current_user.avatar_url and current_user.avatar_url.startswith("/static/avatars/"):
-        old = STATIC_DIR / current_user.avatar_url.lstrip("/static/")
+        old = STATIC_DIR / current_user.avatar_url.removeprefix("/static/")
         if old.exists():
             old.unlink(missing_ok=True)
 

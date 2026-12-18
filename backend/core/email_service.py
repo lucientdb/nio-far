@@ -1,7 +1,9 @@
 """
 Envoi d'emails transactionnels via Resend (API HTTP) ou SMTP.
 
-Variables .env :
+Variables .env (par ordre de priorité) :
+  BREVO_API_KEY=xkeysib-xxxx      # Brevo (API HTTP, marche sur Render gratuit)
+  BREVO_SENDER_EMAIL=toi@gmail.com # expéditeur vérifié dans Brevo
   RESEND_API_KEY=re_xxxx          # recommandé (API Resend)
   SMTP_FROM=onboarding@resend.dev # ou ton domaine vérifié
 
@@ -52,6 +54,11 @@ def _resend_api_key() -> str:
 
 def send_email(to_email: str, subject: str, text_body: str, html_body: str | None = None) -> None:
     """Envoie un email réel. Lève EmailSendError en cas d'échec."""
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+    if brevo_key:
+        _send_via_brevo_api(brevo_key, to_email, subject, text_body, html_body)
+        return
+
     api_key = _resend_api_key()
     if api_key:
         _send_via_resend_api(api_key, to_email, subject, text_body, html_body)
@@ -67,6 +74,43 @@ def send_email(to_email: str, subject: str, text_body: str, html_body: str | Non
     raise EmailSendError(
         "Email non configuré. Définissez RESEND_API_KEY (ou SMTP_HOST/USER/PASSWORD) dans backend/.env"
     )
+
+
+def _send_via_brevo_api(
+    api_key: str,
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str | None,
+) -> None:
+    """Brevo (ex-Sendinblue) : 300 emails/jour gratuits, expéditeur vérifiable sans domaine."""
+    sender_email = os.getenv("BREVO_SENDER_EMAIL", "").strip() or _from_address()
+    sender_name = os.getenv("BREVO_SENDER_NAME", "Nio Far").strip()
+    payload: dict = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": text_body,
+    }
+    if html_body:
+        payload["htmlContent"] = html_body
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": api_key, "Content-Type": "application/json", "Accept": "application/json"},
+                json=payload,
+            )
+    except httpx.RequestError as exc:
+        logger.error("Brevo network error: %s", exc)
+        raise EmailSendError("Impossible de contacter le service d'email. Réessayez plus tard.") from exc
+
+    if resp.status_code >= 400:
+        logger.error("Brevo API error %s: %s", resp.status_code, resp.text)
+        raise EmailSendError("Échec de l'envoi de l'email de vérification. Vérifiez la configuration Brevo.")
+
+    logger.info("Email Brevo envoyé à %s", to_email)
 
 
 def _send_via_resend_api(

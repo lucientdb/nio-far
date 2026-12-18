@@ -4,7 +4,8 @@ Authentification Nio-Far — inscription avec validation email par code OTP.
 import hashlib
 import hmac
 import logging
-import random
+import os
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional, Literal
 
@@ -32,6 +33,14 @@ logger = logging.getLogger("auth")
 OTP_TYPE = "signup_otp"
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
+
+
+def email_verification_required() -> bool:
+    """
+    EMAIL_VERIFICATION_REQUIRED=false désactive le code OTP (version de test
+    sans service d'email). Par défaut la vérification est obligatoire.
+    """
+    return os.getenv("EMAIL_VERIFICATION_REQUIRED", "true").lower() not in ("0", "false", "no")
 
 
 class UserCreate(BaseModel):
@@ -75,6 +84,25 @@ class RegisterPendingResponse(BaseModel):
     requires_verification: bool = True
     email: str
     message: str
+    # Présents seulement si la vérification email est désactivée
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
+    user: Optional[dict] = None
+
+
+def _register_without_otp(db: Session, user: User) -> "RegisterPendingResponse":
+    user.email_verified = True
+    db.commit()
+    db.refresh(user)
+    tokens = _issue_tokens(user)
+    return RegisterPendingResponse(
+        requires_verification=False,
+        email=user.email,
+        message="Compte créé.",
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        user=tokens.user,
+    )
 
 
 class RefreshTokenRequest(BaseModel):
@@ -120,7 +148,7 @@ def _create_and_send_otp(db: Session, user: User) -> None:
         Verification.status == "pending",
     ).update({"status": "expired"})
 
-    code = f"{random.randint(100000, 999999)}"
+    code = f"{secrets.randbelow(900000) + 100000}"
     verification = Verification(
         user_id=user.id,
         type=OTP_TYPE,
@@ -223,6 +251,8 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             existing.specialite = user_data.specialite
             db.commit()
             db.refresh(existing)
+            if not email_verification_required():
+                return _register_without_otp(db, existing)
             _create_and_send_otp(db, existing)
             return RegisterPendingResponse(
                 email=existing.email,
@@ -258,6 +288,9 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
+
+        if not email_verification_required():
+            return _register_without_otp(db, new_user)
 
         _create_and_send_otp(db, new_user)
 
@@ -332,6 +365,11 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Ce compte a été désactivé",
         )
+
+    if not getattr(user, "email_verified", False) and not email_verification_required():
+        user.email_verified = True
+        db.commit()
+        db.refresh(user)
 
     if not getattr(user, "email_verified", False):
         _create_and_send_otp(db, user)

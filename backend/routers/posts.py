@@ -81,7 +81,7 @@ def create_classic_post(
     """Post classique : tout utilisateur connecté peut publier dans un forum."""
     forum_id = data.forum_id
     if forum_id is None:
-        forum_id = get_default_forum_id(db)
+        forum_id = get_default_forum_id(db, current_user)
     else:
         forum = db.query(Forum).filter(Forum.id == forum_id, Forum.est_actif == True).first()
         if not forum:

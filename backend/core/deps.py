@@ -5,6 +5,7 @@ from jose import JWTError
 
 from database import get_db
 from models import User
+from models.user import UserRole
 from core.security import decode_token
 
 security = HTTPBearer()
@@ -57,12 +58,15 @@ def get_optional_user(
         return None
 
 
+ORGANISATION_ROLES = {UserRole.entreprise, UserRole.ong}
+MODERATION_ROLES = {UserRole.expert, UserRole.admin}
+
+
 def require_expert(current_user: User = Depends(get_current_user)) -> User:
-    """Nécessite un expert vérifié ou un admin"""
-    from models.user import UserRole
-    if current_user.role == UserRole.ADMIN:
+    """Nécessite un expert certifié ou un admin"""
+    if current_user.role == UserRole.admin:
         return current_user
-    if current_user.role == UserRole.EXPERT and current_user.est_expert_verifie:
+    if current_user.role == UserRole.expert and current_user.is_verified:
         return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -71,11 +75,10 @@ def require_expert(current_user: User = Depends(get_current_user)) -> User:
 
 
 def require_organisation(current_user: User = Depends(get_current_user)) -> User:
-    """Nécessite une organisation vérifiée ou un admin"""
-    from models.user import UserRole
-    if current_user.role == UserRole.ADMIN:
+    """Nécessite une organisation (entreprise / ONG) certifiée ou un admin"""
+    if current_user.role == UserRole.admin:
         return current_user
-    if current_user.role == UserRole.ORGANISATION and current_user.est_expert_verifie:
+    if current_user.role in ORGANISATION_ROLES and current_user.is_verified:
         return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -84,9 +87,8 @@ def require_organisation(current_user: User = Depends(get_current_user)) -> User
 
 
 def require_moderateur(current_user: User = Depends(get_current_user)) -> User:
-    """Nécessite un modérateur ou un admin"""
-    from models.user import UserRole
-    if current_user.role in [UserRole.MODERATEUR, UserRole.ADMIN]:
+    """Nécessite un expert (modérateur) ou un admin"""
+    if current_user.role in MODERATION_ROLES:
         return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -96,8 +98,7 @@ def require_moderateur(current_user: User = Depends(get_current_user)) -> User:
 
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Nécessite un administrateur"""
-    from models.user import UserRole
-    if current_user.role == UserRole.ADMIN:
+    if current_user.role == UserRole.admin:
         return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -107,19 +108,9 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
 
 def is_owner_or_modo(owner_id: int, current_user: User) -> bool:
     """Vérifie si l'utilisateur est le propriétaire ou un modérateur/admin"""
-    from models.user import UserRole
-    if current_user.id == owner_id:
-        return True
-    if current_user.role in [UserRole.MODERATEUR, UserRole.ADMIN]:
-        return True
-    return False
+    return current_user.id == owner_id or current_user.role in MODERATION_ROLES
 
 
 def is_owner_or_admin(owner_id: int, current_user: User) -> bool:
     """Vérifie si l'utilisateur est le propriétaire ou un admin"""
-    from models.user import UserRole
-    if current_user.id == owner_id:
-        return True
-    if current_user.role == UserRole.ADMIN:
-        return True
-    return False
+    return current_user.id == owner_id or current_user.role == UserRole.admin

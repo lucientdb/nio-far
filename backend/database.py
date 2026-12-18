@@ -12,7 +12,8 @@ load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Le moteur SQLAlchemy : c'est lui qui gère la connexion réelle à PostgreSQL
-engine = create_engine(DATABASE_URL)
+# pool_pre_ping : évite les erreurs quand Supabase ferme une connexion restée inactive
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=300)
 
 # SessionLocal : chaque requête HTTP aura sa propre session de BDD
 # On ne partage pas de session entre requêtes pour éviter les conflits

@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -9,14 +11,16 @@ app = FastAPI(
     title="Inclusion Sénégal API",
     version="2.0.0",
     description="API pour la plateforme d'inclusion des personnes en situation de handicap",
-    debug=True,
+    debug=os.getenv("DEBUG", "false").lower() in ("1", "true", "yes"),
 )
 
 origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "https://ton-site.vercel.app",
 ]
+# Domaines du frontend déployé, séparés par des virgules
+# ex : FRONTEND_ORIGINS=https://nio-far.vercel.app
+origins += [o.strip().rstrip("/") for o in os.getenv("FRONTEND_ORIGINS", "").split(",") if o.strip()]
 
 # LAN / localhost variants (e.g. http://10.x.x.x:3000) for local device testing
 ORIGIN_REGEX = (
@@ -61,7 +65,9 @@ def health():
 
 from routers import auth, users, posts, forums, podcasts, jobs, experts, temoignages, dashboard, ressources, annuaire_services, photos, stats, uploads, messaging, moderation, admin, verification
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+os.makedirs(os.path.join(STATIC_DIR, "avatars"), exist_ok=True)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(users.router, prefix="/api/users", tags=["Users"])
