@@ -239,12 +239,12 @@ export default function HomePage() {
               {loadingStats
                 ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
                 : heroStats.map((s) => (
-                    <div key={s.l} className="flex items-center gap-2 min-w-[150px]">
-                      <s.icon className="h-5 w-5 text-emerald-600" />
-                      <div>
+                    <div key={s.l} className="flex flex-col gap-1 min-w-[150px]">
+                      <div className="flex items-center gap-2">
+                        <s.icon className="h-5 w-5 text-emerald-600" />
                         <div className="text-base font-semibold text-gray-900">{s.n}</div>
-                        <div className="text-sm text-gray-400">{s.l}</div>
                       </div>
+                      <div className="text-sm text-gray-400">{s.l}</div>
                     </div>
                   ))}
             </div>

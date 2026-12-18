@@ -422,12 +422,12 @@ export default function EmploiPage() {
               { n: String(offres.filter(o => o.teletravail).length), l: "Télétravail", icon: Wifi, color: "text-emerald-600" },
               { n: String(offres.length), l: "Total publiées", icon: CheckCircle, color: "text-emerald-600" },
             ].map((s) => (
-              <div key={s.l} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center gap-3">
-                <s.icon size={22} className={s.color} />
-                <div>
+              <div key={s.l} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <s.icon size={22} className={s.color} />
                   <div className="text-xl font-semibold text-gray-900">{s.n}</div>
-                  <div className="text-sm font-semibold text-gray-500">{s.l}</div>
                 </div>
+                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
               </div>
             ))}
           </div>

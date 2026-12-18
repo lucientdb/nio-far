@@ -1066,7 +1066,10 @@ export default function ProfilPage() {
                 { n: user?.stats?.vues?.toLocaleString?.() ?? "0", l: "Vues totales", icon: Eye },
               ].map(s => (
                 <div key={s.l} className="text-center">
-                  <div className="text-2xl font-black text-gray-900">{s.n}</div>
+                  <div className="flex items-center justify-center gap-2">
+                    <s.icon size={20} className="text-emerald-600" />
+                    <div className="text-2xl font-black text-gray-900">{s.n}</div>
+                  </div>
                   <div className="text-sm font-semibold text-gray-400 mt-0.5">{s.l}</div>
                 </div>
               ))}

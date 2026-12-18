@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Home, MessageCircle, Mic, Briefcase, BookOpen,
   ShieldCheck, User, LogOut, ChevronDown, Heart, Menu, X, Bell, MessageSquare
@@ -21,6 +21,10 @@ const links = [
 import { getDashboardPath, ROLE_LABELS, type UserInfo } from "@/lib/auth";
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
   const [user, setUser] = useState<UserInfo | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -256,11 +260,17 @@ export default function Navbar() {
         <nav className="hidden md:flex items-center gap-1">
           {links.map((l) => {
             const Icon = l.icon;
+            const active = isActive(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className="flex items-center gap-2 text-base text-gray-800 px-4 py-2.5 rounded-lg hover:bg-emerald-100 hover:text-emerald-900 transition-all font-semibold"
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-2 text-base px-4 py-2.5 rounded-lg transition-all font-semibold ${
+                  active
+                    ? "bg-emerald-100 text-emerald-900 ring-2 ring-emerald-600"
+                    : "text-gray-800 hover:bg-emerald-100 hover:text-emerald-900"
+                }`}
               >
                 <Icon className="h-5 w-5" />
                 {l.label}
@@ -471,12 +481,18 @@ export default function Navbar() {
           <nav className="flex flex-col px-4 py-3 gap-1">
             {links.map((l) => {
               const Icon = l.icon;
+              const active = isActive(l.href);
               return (
                 <Link
                   key={l.href}
                   href={l.href}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 text-base text-gray-800 px-3 py-2 rounded-md hover:bg-emerald-50 transition-colors font-semibold"
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 text-base px-3 py-2 rounded-md transition-colors font-semibold ${
+                    active
+                      ? "bg-emerald-100 text-emerald-900 ring-2 ring-emerald-600"
+                      : "text-gray-800 hover:bg-emerald-50"
+                  }`}
                 >
                   <Icon className="h-5 w-5" />
                   {l.label}
