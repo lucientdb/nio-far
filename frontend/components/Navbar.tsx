@@ -100,18 +100,23 @@ export default function Navbar() {
     window.addEventListener("auth-change", loadUser);
     window.addEventListener("storage", loadUser);
 
-    // Polling toutes les 30s pour notifications + messages non lus
-    const interval = setInterval(() => {
-      if (localStorage.getItem("token")) {
+    // Rafraîchit notifications + messages non lus toutes les 60 s, seulement si
+    // l'onglet est visible (évite des milliers de requêtes inutiles quand beaucoup
+    // de personnes gardent le site ouvert en arrière-plan)
+    const refresh = () => {
+      if (document.visibilityState === "visible" && localStorage.getItem("token")) {
         loadNotifications();
         loadUnreadMessages();
       }
-    }, 30000);
+    };
+    const interval = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
       window.removeEventListener("auth-change", loadUser);
       window.removeEventListener("storage", loadUser);
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from pydantic import BaseModel
 from typing import Optional
 
@@ -47,9 +47,9 @@ def _load_post(db: Session, post_id: int) -> Post:
         .options(
             joinedload(Post.auteur),
             joinedload(Post.forum),
-            joinedload(Post.commentaires).joinedload(Commentaire.auteur),
-            joinedload(Post.likes),
-            joinedload(Post.shares),
+            selectinload(Post.commentaires).joinedload(Commentaire.auteur),
+            selectinload(Post.likes),
+            selectinload(Post.shares),
         )
         .filter(Post.id == post_id)
         .first()
@@ -164,9 +164,9 @@ def list_forum_posts(
         .options(
             joinedload(Post.auteur),
             joinedload(Post.forum),
-            joinedload(Post.commentaires),
-            joinedload(Post.likes),
-            joinedload(Post.shares),
+            selectinload(Post.commentaires).joinedload(Commentaire.auteur),
+            selectinload(Post.likes),
+            selectinload(Post.shares),
         )
         .filter(Post.forum_id == forum_id, Post.est_publie == True)
         .order_by(Post.cree_le.desc())
@@ -215,7 +215,7 @@ def list_pending_posts(
 
     posts = (
         db.query(Post)
-        .options(joinedload(Post.auteur), joinedload(Post.forum), joinedload(Post.likes), joinedload(Post.shares))
+        .options(joinedload(Post.auteur), joinedload(Post.forum), selectinload(Post.commentaires).joinedload(Commentaire.auteur), selectinload(Post.likes), selectinload(Post.shares))
         .filter(Post.forum_id == forum_id, Post.statut == PostStatut.en_attente)
         .order_by(Post.cree_le.asc())
         .all()
@@ -230,6 +230,7 @@ def my_forums(
 ):
     forums = (
         db.query(Forum)
+        .options(selectinload(Forum.posts))
         .filter(Forum.createur_id == current_user.id)
         .order_by(Forum.cree_le.desc())
         .all()

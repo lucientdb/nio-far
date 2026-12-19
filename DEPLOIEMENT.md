@@ -59,3 +59,22 @@ Chaque `git push` sur la branche choisie redéploie automatiquement les deux pro
 ---
 
 Alternative : le dossier contient aussi `render.yaml` si tu préfères un jour héberger l'API sur Render.
+
+## 6. Tenir la charge (beaucoup de visiteurs en même temps)
+
+Ce qui est déjà en place dans le code :
+
+- **Cache CDN** : les lectures publiques des visiteurs non connectés (stats, posts, offres,
+  podcasts, témoignages…) sont gardées 15 s par le CDN de Vercel (`core/cache.py`). Les
+  personnes connectées reçoivent toujours des données fraîches. Durée réglable avec
+  `CDN_CACHE_SECONDS` (0 = désactivé).
+- **File d'attente** : chaque instance traite au plus autant de requêtes que de connexions à
+  la base (`core/concurrency.py`) ; au-delà, les requêtes patientent puis reçoivent un 503.
+  Réglages : `DB_POOL_SIZE` (5), `DB_MAX_OVERFLOW` (5), `REQUEST_QUEUE_TIMEOUT` (20 s).
+- **Requêtes optimisées** : stats en une seule requête SQL, listes de posts sans requêtes N+1.
+
+Le réglage qui compte le plus : **mettre l'API dans la même région que la base**.
+Chaque requête SQL fait un aller-retour entre la fonction Vercel et Supabase ; si elles sont
+sur deux continents, chaque page attend des centaines de millisecondes en plus.
+Supabase → Project Settings → General → Region ; puis Vercel → projet API → Settings →
+Functions → Function Region : choisir la région la plus proche, et redéployer.

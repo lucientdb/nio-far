@@ -1,6 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload, selectinload
 from pydantic import BaseModel, EmailStr
 from typing import Optional, Literal
 
@@ -35,9 +36,9 @@ def _load_post(db: Session, post_id: int) -> Post:
         .options(
             joinedload(Post.auteur),
             joinedload(Post.forum),
-            joinedload(Post.commentaires).joinedload(Commentaire.auteur),
-            joinedload(Post.likes),
-            joinedload(Post.shares),
+            selectinload(Post.commentaires).joinedload(Commentaire.auteur),
+            selectinload(Post.likes),
+            selectinload(Post.shares),
         )
         .filter(Post.id == post_id)
         .first()
@@ -59,9 +60,9 @@ def get_posts(
     query = db.query(Post).options(
         joinedload(Post.auteur),
         joinedload(Post.forum),
-        joinedload(Post.commentaires),
-        joinedload(Post.likes),
-        joinedload(Post.shares),
+        selectinload(Post.commentaires).joinedload(Commentaire.auteur),
+        selectinload(Post.likes),
+        selectinload(Post.shares),
     )
     if published_only:
         query = query.filter(Post.est_publie == True)
@@ -109,7 +110,7 @@ def my_posts(
 ):
     posts = (
         db.query(Post)
-        .options(joinedload(Post.auteur), joinedload(Post.forum), joinedload(Post.likes), joinedload(Post.shares))
+        .options(joinedload(Post.auteur), joinedload(Post.forum), selectinload(Post.commentaires).joinedload(Commentaire.auteur), selectinload(Post.likes), selectinload(Post.shares))
         .filter(Post.user_id == current_user.id)
         .order_by(Post.cree_le.desc())
         .all()
@@ -133,8 +134,12 @@ def get_post(
         if not is_author and not is_mod:
             raise HTTPException(status_code=404, detail="Post non trouvé")
 
-    post.vues = (post.vues or 0) + 1
+    # Incrément atomique (pas de perte de vues quand plusieurs personnes lisent en même temps)
+    db.query(Post).filter(Post.id == post.id).update(
+        {Post.vues: func.coalesce(Post.vues, 0) + 1}, synchronize_session=False
+    )
     db.commit()
+    post.vues = (post.vues or 0) + 1
     return post_to_dict(post, current_user)
 
 

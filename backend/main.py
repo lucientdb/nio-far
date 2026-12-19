@@ -3,10 +3,10 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
 from starlette.routing import Match
+
+from core.cache import PublicCacheMiddleware
+from core.concurrency import ConcurrencyLimitMiddleware
 
 app = FastAPI(
     title="Inclusion Sénégal API",
@@ -34,13 +34,29 @@ ORIGIN_REGEX = (
 )
 
 
-class PrivateNetworkMiddleware(BaseHTTPMiddleware):
-    """Allow Chrome Private Network Access preflights (LAN page → 127.0.0.1 API)."""
+class PrivateNetworkMiddleware:
+    """Allow Chrome Private Network Access preflights (LAN page → 127.0.0.1 API).
 
-    async def dispatch(self, request: Request, call_next) -> Response:
-        response = await call_next(request)
-        response.headers["Access-Control-Allow-Private-Network"] = "true"
-        return response
+    Middleware ASGI pur : plus léger que BaseHTTPMiddleware, appelé à chaque requête.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                message = {
+                    **message,
+                    "headers": list(message.get("headers", [])) + [(b"access-control-allow-private-network", b"true")],
+                }
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
 
 
 app.add_middleware(
@@ -52,6 +68,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(PrivateNetworkMiddleware)
+# Cache CDN des lectures publiques anonymes (voir core/cache.py)
+app.add_middleware(PublicCacheMiddleware)
+# Pas plus de requêtes simultanées que de connexions à la base (voir core/concurrency.py)
+app.add_middleware(ConcurrencyLimitMiddleware)
 
 # Pas de redirection « / final » : derrière le proxy du site, FastAPI redirigeait vers
 # sa propre adresse, le navigateur perdait l'en-tête Authorization et l'utilisateur
