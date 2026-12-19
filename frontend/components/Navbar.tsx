@@ -513,7 +513,7 @@ export default function Navbar() {
               );
             })}
 
-            <div className="mt-2 pt-2 border-t border-gray-100">
+            <div className={user ? "mt-2 pt-2 border-t border-gray-100" : "hidden"}>
               {user ? (
                 <div className="flex flex-col gap-1">
                   <Link
@@ -556,15 +556,7 @@ export default function Navbar() {
                     Se déconnecter
                   </button>
                 </div>
-              ) : (
-                <Link
-                  href="/connexion"
-                  onClick={() => setMobileOpen(false)}
-                  className="block text-center text-white px-4 py-2 bg-emerald-700 rounded-md font-bold"
-                >
-                  Se connecter
-                </Link>
-              )}
+              ) : null /* « Se connecter » est déjà dans l'en-tête mobile */}
             </div>
           </nav>
         </div>
