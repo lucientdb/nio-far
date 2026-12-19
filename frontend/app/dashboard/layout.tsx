@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getStoredUser, ROLE_LABELS } from "@/lib/auth";
 import {
-  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User
+  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, MessageSquareHeart
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
     { href: "/dashboard/admin", label: "Gérer le contenu", icon: LayoutDashboard },
     { href: "/medias", label: "Podcasts & médias", icon: Mic },
     { href: "/forum", label: "Forum", icon: MessageSquare },
+    { href: "/dashboard/retours", label: "Retours testeurs", icon: MessageSquareHeart },
   ],
   expert: [
     { href: "/dashboard/expert", label: "Mes forums", icon: LayoutDashboard },

@@ -5,3 +5,4 @@ from .message import Message
 from .notification import Notification
 from .content import Podcast, Temoignage, Job, Expert, MediaFormat, Ressource, AnnuaireService, Photo, Signalement
 from .verification import Verification
+from .retour import Retour
