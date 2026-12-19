@@ -7,6 +7,8 @@
  *   (portail informationsanitaire.sec.gouv.sn)
  * - Presse sénégalaise (Le Soleil, NdarInfo) pour la Carte d'égalité des chances
  * - Sites officiels de Humanity & Inclusion et Sightsavers
+ * - Le Soleil, NdarInfo, Au-Sénégal.com (Centre Aminata Mbaye, ASEDEME, centre des sourds
+ *   de Pikine à Saint-Louis, boutiques de droit de l'AJS), SEN-CSU pour la couverture santé
  *
  * Pas de numéro de téléphone tant qu'il n'a pas été vérifié auprès de la structure.
  */
@@ -71,6 +73,19 @@ export const STRUCTURES: Structure[] = [
     ],
     ou: "Plus de 40 centres répartis dans les régions (Dakar, Thiès, Saint-Louis, Kaolack, Ziguinchor, etc.).",
   },
+  {
+    nom: "Couverture sanitaire universelle (mutuelles de santé)",
+    sigle: "SEN-CSU",
+    categorie: "public",
+    description:
+      "Agence publique de la couverture sanitaire universelle (ex-Agence de la CMU) : adhésion aux mutuelles de santé communautaires, avec des programmes de gratuité pour les publics vulnérables.",
+    pourQuoi: [
+      "S'inscrire à une mutuelle de santé de sa commune",
+      "Faire valoir les droits liés à la Carte d'égalité des chances",
+      "Réduire le coût des consultations et des médicaments",
+    ],
+    ou: "Mutuelles de santé dans chaque commune, et services régionaux de l'agence.",
+  },
   // ── Centres spécialisés ──
   {
     nom: "Centre Talibou Dabo",
@@ -103,6 +118,21 @@ export const STRUCTURES: Structure[] = [
     description: "Centres de rééducation pour les personnes ayant un handicap moteur.",
     pourQuoi: ["Kinésithérapie et rééducation", "Suivi après un accident ou une maladie"],
     ou: "Notamment à Mbour, Tivaouane et Thiès.",
+  },
+  {
+    nom: "Centre Aminata Mbaye",
+    categorie: "centre",
+    description:
+      "Centre d'éducation spécialisée pour les enfants ayant une déficience intellectuelle (trisomie, autisme, etc.), porté par l'ASEDEME.",
+    pourQuoi: ["Scolarisation et éveil adaptés", "Ateliers d'apprentissage et d'expression", "Conseil aux parents"],
+    ou: "Grand Yoff, Dakar.",
+  },
+  {
+    nom: "Centre des sourds de Pikine (Saint-Louis)",
+    categorie: "centre",
+    description: "Centre qui accueille et forme des enfants et jeunes sourds ou malentendants dans la région de Saint-Louis.",
+    pourQuoi: ["Scolarité en langue des signes", "Formation et insertion des jeunes sourds"],
+    ou: "Quartier de Pikine, Saint-Louis.",
   },
   // ── Fédérations & associations ──
   {
@@ -150,6 +180,28 @@ export const STRUCTURES: Structure[] = [
     description: "Association de défense et d'accompagnement des personnes atteintes d'albinisme.",
     pourQuoi: ["Sensibilisation", "Orientation vers les soins (peau, vue)"],
     ou: "Thiès.",
+  },
+  {
+    nom: "Association sénégalaise pour la protection des enfants déficients mentaux",
+    sigle: "ASEDEME",
+    categorie: "federation",
+    description:
+      "Association de parents et de professionnels qui accompagne les enfants ayant une déficience intellectuelle et leurs familles.",
+    pourQuoi: ["Orientation des familles", "Accès au Centre Aminata Mbaye", "Défense des droits des enfants"],
+    ou: "Dakar.",
+  },
+  {
+    nom: "Association des juristes sénégalaises (boutiques de droit)",
+    sigle: "AJS",
+    categorie: "federation",
+    description:
+      "Association de juristes qui tient des « boutiques de droit » : consultations juridiques gratuites, surtout pour les femmes et les personnes vulnérables.",
+    pourQuoi: [
+      "Conseil juridique gratuit (famille, héritage, violences, foncier)",
+      "Aide pour faire valoir ses droits",
+      "Orientation vers la justice",
+    ],
+    ou: "Boutiques de droit à Dakar et en régions (Kédougou, Mbour…), et boutiques itinérantes.",
   },
   // ── ONG ──
   {
