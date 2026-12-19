@@ -97,7 +97,7 @@ def health():
     return {"status": "ok"}
 
 
-from routers import auth, users, posts, forums, podcasts, jobs, experts, temoignages, dashboard, ressources, annuaire_services, photos, stats, uploads, messaging, moderation, admin, verification, retours
+from routers import auth, users, posts, forums, podcasts, jobs, experts, temoignages, dashboard, ressources, annuaire_services, photos, stats, uploads, messaging, moderation, admin, verification
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 try:
@@ -125,5 +125,4 @@ app.include_router(uploads.router, prefix="/api/uploads", tags=["Uploads"])
 app.include_router(verification.router, prefix="/api/verification", tags=["Verification"])
 app.include_router(moderation.router, prefix="/api/moderation", tags=["Modération"])
 app.include_router(admin.router, prefix="/api/admin", tags=["Administration"])
-app.include_router(retours.router, prefix="/api/retours", tags=["Retours testeurs"])
 
