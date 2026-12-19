@@ -252,6 +252,14 @@ export default function Navbar() {
               </div>
             </div>
           )}
+          {!user && (
+            <Link
+              href="/connexion"
+              className="whitespace-nowrap shrink-0 text-sm text-white px-3 py-2 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors"
+            >
+              Se connecter
+            </Link>
+          )}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
