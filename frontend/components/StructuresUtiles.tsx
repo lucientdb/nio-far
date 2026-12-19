@@ -15,7 +15,7 @@ const ICONS: Record<StructureCategorie, LucideIcon> = {
 const LABELS: Record<StructureCategorie, string> = {
   public: "Service public",
   centre: "Centre spécialisé",
-  federation: "Fédération / association",
+  federation: "Association",
   ong: "ONG",
 };
 
@@ -24,7 +24,7 @@ export default function StructuresUtiles() {
   const liste = STRUCTURES.filter((s) => filtre === "toutes" || s.categorie === filtre);
 
   return (
-    <section id="structures" aria-labelledby="structures-titre" className="mt-12">
+    <section id="structures" aria-labelledby="structures-titre" className="mt-12 first:mt-0">
       <div className="flex items-start gap-3 mb-2">
         <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
           <Building2 size={22} className="text-emerald-700" />
@@ -33,10 +33,6 @@ export default function StructuresUtiles() {
           <h2 id="structures-titre" className="text-2xl font-black text-gray-900">
             Structures d&apos;aide et d&apos;orientation
           </h2>
-          <p className="text-base font-semibold text-gray-500">
-            Organismes publics, fédérations, associations et ONG à contacter pour une demande d&apos;aide,
-            une information ou une orientation.
-          </p>
         </div>
       </div>
 
@@ -61,7 +57,7 @@ export default function StructuresUtiles() {
         {liste.map((s) => {
           const Icon = ICONS[s.categorie];
           return (
-            <li key={s.nom} className="bg-white border-2 border-gray-200 rounded-2xl p-5 flex flex-col gap-3">
+            <li key={s.nom} className="bg-white border-2 border-gray-200 rounded-2xl p-5 flex flex-col gap-2">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
                   <Icon size={20} className="text-emerald-700" />
@@ -75,36 +71,24 @@ export default function StructuresUtiles() {
                 </div>
               </div>
               <p className="text-base font-semibold text-gray-600">{s.description}</p>
-              <ul className="flex flex-col gap-1">
-                {s.pourQuoi.map((p) => (
-                  <li key={p} className="text-sm font-semibold text-gray-700 flex gap-2">
-                    <span aria-hidden="true" className="text-emerald-600">•</span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-sm font-semibold text-gray-500 flex gap-2 mt-auto pt-2 border-t border-gray-100">
-                <MapPin size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm font-semibold text-gray-500 flex gap-2">
+                <MapPin size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 {s.ou}
               </p>
-              {s.site && (
-                <a
-                  href={s.site}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 w-fit"
-                >
-                  Site officiel <ExternalLink size={14} />
-                </a>
-              )}
+              <a
+                href={s.lien}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-auto text-sm font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 w-fit"
+              >
+                {s.officiel ? "Site officiel" : "En savoir plus"}
+                <span className="sr-only"> sur {s.sigle ?? s.nom} (nouvel onglet)</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
             </li>
           );
         })}
       </ul>
-
-      <p className="text-sm font-semibold text-gray-400 mt-4">
-        Informations publiques, à vérifier auprès de chaque structure avant de vous déplacer.
-      </p>
     </section>
   );
 }

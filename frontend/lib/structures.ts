@@ -1,15 +1,10 @@
 /**
- * Structures publiques, fédérations, associations et ONG utiles aux personnes
+ * Structures publiques, centres, associations et ONG utiles aux personnes
  * en situation de handicap au Sénégal (aide, information, orientation).
  *
- * Uniquement des informations publiques. Sources principales :
- * - « Étude sur les stratégies de prise en charge des personnes handicapées au Sénégal »
- *   (portail informationsanitaire.sec.gouv.sn)
- * - Presse sénégalaise (Le Soleil, NdarInfo) pour la Carte d'égalité des chances
- * - Sites officiels de Humanity & Inclusion et Sightsavers
- * - Le Soleil, NdarInfo, Au-Sénégal.com (Centre Aminata Mbaye, ASEDEME, centre des sourds
- *   de Pikine à Saint-Louis, boutiques de droit de l'AJS), SEN-CSU pour la couverture santé
- *
+ * Uniquement des informations publiques. Chaque fiche renvoie vers le site officiel
+ * quand il existe (`officiel: true`), sinon vers une page publique fiable qui présente
+ * la structure (article de presse, étude officielle, annuaire).
  * Pas de numéro de téléphone tant qu'il n'a pas été vérifié auprès de la structure.
  */
 
@@ -19,208 +14,193 @@ export type Structure = {
   nom: string;
   sigle?: string;
   categorie: StructureCategorie;
+  /** Une phrase courte : ce que la structure apporte. */
   description: string;
-  pourQuoi: string[];
   ou: string;
-  site?: string;
+  lien: string;
+  /** true = site officiel de la structure ; false = page publique qui la présente */
+  officiel: boolean;
 };
 
 export const STRUCTURE_CATEGORIES: { value: StructureCategorie | "toutes"; label: string }[] = [
   { value: "toutes", label: "Toutes" },
   { value: "public", label: "Services publics" },
   { value: "centre", label: "Centres spécialisés" },
-  { value: "federation", label: "Fédérations & associations" },
+  { value: "federation", label: "Associations" },
   { value: "ong", label: "ONG" },
 ];
+
+const ETUDE_ETAT =
+  "https://informationsanitaire.sec.gouv.sn/dataset/fad935ae-f740-40f7-a9a8-6081702cf9de/resource/3d8d8fa8-76ea-4320-b4b1-2e8780732141/download/etude-sur-les-stratgies-de-prise-en-charge-des-personnes-handicapees-au-senegal.pdf";
+const CARTE_EGALITE = "https://primature.sn/actions-et-realisations/sante-et-protection-sociale/cartes-degalite-des-chances";
 
 export const STRUCTURES: Structure[] = [
   // ── Services publics ──
   {
-    nom: "Services départementaux de l'action sociale",
-    categorie: "public",
-    description:
-      "Premier guichet de l'État pour les personnes handicapées : information, orientation et inscription aux programmes sociaux.",
-    pourQuoi: [
-      "Demander la Carte d'égalité des chances",
-      "S'inscrire aux bourses de sécurité familiale",
-      "Être orienté vers les aides techniques et les soins",
-    ],
-    ou: "Dans chaque département, souvent au Centre de promotion et de réinsertion sociale (CPRS) ou à la préfecture.",
-  },
-  {
     nom: "Carte d'égalité des chances",
     categorie: "public",
-    description:
-      "Carte délivrée par l'État aux personnes handicapées (ministère de la Famille et des Solidarités, Direction de l'action sociale).",
-    pourQuoi: [
-      "Gratuité totale ou partielle des soins dans les structures publiques",
-      "Tarifs réduits dans certains services de santé privés",
-      "Prise en charge d'appareillages et d'aides techniques",
-      "Accès aux bourses sociales",
-    ],
-    ou: "Inscription auprès du service départemental de l'action sociale de votre département.",
+    description: "Soins gratuits ou réduits, appareillage et bourses sociales.",
+    ou: "Demande au service départemental de l'action sociale.",
+    lien: CARTE_EGALITE,
+    officiel: true,
+  },
+  {
+    nom: "Services départementaux de l'action sociale",
+    categorie: "public",
+    description: "Premier guichet de l'État : information, orientation et programmes sociaux.",
+    ou: "Dans chaque département.",
+    lien: CARTE_EGALITE,
+    officiel: true,
   },
   {
     nom: "Centres de promotion et de réinsertion sociale",
     sigle: "CPRS",
     categorie: "public",
-    description:
-      "Réseau de centres de la Direction de l'action sociale présents dans toutes les régions : accueil, accompagnement social et réinsertion.",
-    pourQuoi: [
-      "Accompagnement social de proximité",
-      "Appui à la réinsertion et aux microprojets",
-      "Relais pour les démarches administratives",
-    ],
-    ou: "Plus de 40 centres répartis dans les régions (Dakar, Thiès, Saint-Louis, Kaolack, Ziguinchor, etc.).",
+    description: "Accompagnement social de proximité et appui à la réinsertion.",
+    ou: "Dans toutes les régions.",
+    lien: ETUDE_ETAT,
+    officiel: false,
   },
   {
-    nom: "Couverture sanitaire universelle (mutuelles de santé)",
+    nom: "Couverture sanitaire universelle",
     sigle: "SEN-CSU",
     categorie: "public",
-    description:
-      "Agence publique de la couverture sanitaire universelle (ex-Agence de la CMU) : adhésion aux mutuelles de santé communautaires, avec des programmes de gratuité pour les publics vulnérables.",
-    pourQuoi: [
-      "S'inscrire à une mutuelle de santé de sa commune",
-      "Faire valoir les droits liés à la Carte d'égalité des chances",
-      "Réduire le coût des consultations et des médicaments",
-    ],
-    ou: "Mutuelles de santé dans chaque commune, et services régionaux de l'agence.",
+    description: "Inscription à une mutuelle de santé pour réduire le coût des soins.",
+    ou: "Mutuelles de chaque commune et espaces Sénégal Services.",
+    lien: "https://lesoleil.sn/actualites/societe-fait-divers/enrolement-a-la-csu-disponible-dans-les-espaces-senegal-services/",
+    officiel: false,
   },
   // ── Centres spécialisés ──
   {
     nom: "Centre Talibou Dabo",
-    sigle: "CTD",
     categorie: "centre",
-    description:
-      "Institution publique d'éducation et de réadaptation pour enfants en situation de handicap physique.",
-    pourQuoi: ["Scolarisation adaptée", "Rééducation et réadaptation des enfants"],
-    ou: "Grand Yoff, près du CTO, Dakar.",
+    description: "École et rééducation pour enfants avec un handicap moteur.",
+    ou: "Grand Yoff, Dakar.",
+    lien: "https://www.au-senegal.com/centre-talibou-dabo,3463.html?lang=fr",
+    officiel: false,
   },
   {
     nom: "Centre national d'appareillage orthopédique",
     sigle: "CNAO",
     categorie: "centre",
-    description: "Centre public de fabrication et d'adaptation de prothèses et d'orthèses.",
-    pourQuoi: ["Prothèses et orthèses", "Aides à la mobilité"],
+    description: "Prothèses, orthèses et aides à la mobilité.",
     ou: "Fann, Dakar.",
+    lien: "https://lesoleil.sn/actualites/sciences/une-structure-sanitaire-au-coeur-de-lappui-aux-personnes-handicapees/",
+    officiel: false,
   },
   {
     nom: "Institut national d'éducation et de formation des jeunes aveugles",
     sigle: "INEFJA",
     categorie: "centre",
-    description: "Établissement public d'éducation et de formation pour les enfants et jeunes aveugles ou malvoyants.",
-    pourQuoi: ["Scolarité en braille", "Formation professionnelle des jeunes déficients visuels"],
+    description: "École en braille et formation pour jeunes aveugles ou malvoyants.",
     ou: "Thiès.",
+    lien: "https://www.seneplus.com/node/106320",
+    officiel: false,
   },
   {
     nom: "Centres de réadaptation fonctionnelle",
     categorie: "centre",
-    description: "Centres de rééducation pour les personnes ayant un handicap moteur.",
-    pourQuoi: ["Kinésithérapie et rééducation", "Suivi après un accident ou une maladie"],
-    ou: "Notamment à Mbour, Tivaouane et Thiès.",
+    description: "Kinésithérapie et rééducation après un accident ou une maladie.",
+    ou: "Notamment Mbour, Tivaouane et Thiès.",
+    lien: ETUDE_ETAT,
+    officiel: false,
   },
   {
     nom: "Centre Aminata Mbaye",
     categorie: "centre",
-    description:
-      "Centre d'éducation spécialisée pour les enfants ayant une déficience intellectuelle (trisomie, autisme, etc.), porté par l'ASEDEME.",
-    pourQuoi: ["Scolarisation et éveil adaptés", "Ateliers d'apprentissage et d'expression", "Conseil aux parents"],
+    description: "Éducation spécialisée pour enfants avec une déficience intellectuelle.",
     ou: "Grand Yoff, Dakar.",
+    lien: "https://lesoleil.sn/actualites/education/centre-aminata-mbaye-les-enfants-deficients-intellectuels-expriment-leur-genie/",
+    officiel: false,
   },
   {
-    nom: "Centre des sourds de Pikine (Saint-Louis)",
+    nom: "Centre des sourds de Pikine",
     categorie: "centre",
-    description: "Centre qui accueille et forme des enfants et jeunes sourds ou malentendants dans la région de Saint-Louis.",
-    pourQuoi: ["Scolarité en langue des signes", "Formation et insertion des jeunes sourds"],
-    ou: "Quartier de Pikine, Saint-Louis.",
+    description: "Scolarité en langue des signes et formation des jeunes sourds.",
+    ou: "Pikine, Saint-Louis.",
+    lien: "https://www.ndarinfo.com/PIKINE-SAINT-LOUIS-les-impacts-positifs-du-Centre-des-Sourds-muets-sur-la-vie-de-centaines-de-jeunes-video_a25989.html",
+    officiel: false,
   },
-  // ── Fédérations & associations ──
+  // ── Associations ──
   {
     nom: "Fédération sénégalaise des associations de personnes handicapées",
     sigle: "FSAPH",
     categorie: "federation",
-    description:
-      "Organisation faîtière qui regroupe les associations de personnes handicapées du pays et porte leur plaidoyer auprès de l'État.",
-    pourQuoi: [
-      "Connaître ses droits (loi d'orientation sociale)",
-      "Être mis en relation avec l'association adaptée à son handicap",
-      "Rejoindre le mouvement associatif",
-    ],
-    ou: "Siège à Dakar, fédérations régionales (Ziguinchor, Saint-Louis, Kolda…).",
+    description: "Regroupe les associations, défend les droits et oriente vers la bonne association.",
+    ou: "Dakar et fédérations régionales.",
+    lien: "https://lesoleil.sn/actualites/societe-fait-divers/handicap-au-senegal-la-fsaph-liste-ses-doleances-pour-lautonomisation-et-linclusion/",
+    officiel: false,
   },
   {
     nom: "Association nationale des handicapés moteurs du Sénégal",
     sigle: "ANHMS",
     categorie: "federation",
-    description:
-      "Association des personnes ayant un handicap moteur, de leurs familles et de leurs proches, créée en 1981.",
-    pourQuoi: ["Formation professionnelle", "Programmes pour les femmes", "Soutien aux étudiants"],
-    ou: "Dakar, avec des associations régionales (Saint-Louis, Ziguinchor, Thiès).",
+    description: "Formation, programmes pour les femmes et soutien aux étudiants.",
+    ou: "Dakar et régions.",
+    lien: "https://informations.handicap.fr/a--2175.php",
+    officiel: false,
   },
   {
     nom: "Union nationale des aveugles du Sénégal",
     sigle: "UNAS",
     categorie: "federation",
-    description: "Association des personnes aveugles et malvoyantes, créée en 1971.",
-    pourQuoi: ["Entraide et défense des droits", "Information sur l'accès à l'éducation et à l'emploi"],
+    description: "Entraide et défense des droits des personnes aveugles et malvoyantes.",
     ou: "Dakar.",
+    lien: ETUDE_ETAT,
+    officiel: false,
   },
   {
     nom: "Association nationale des sourds du Sénégal",
     sigle: "ANASSEN",
     categorie: "federation",
-    description: "Association des personnes sourdes et malentendantes, créée en 1990.",
-    pourQuoi: ["Langue des signes", "Accès à l'information et défense des droits"],
+    description: "Langue des signes, accès à l'information et défense des droits.",
     ou: "Dakar.",
+    lien: ETUDE_ETAT,
+    officiel: false,
   },
   {
     nom: "Association nationale des albinos du Sénégal",
     sigle: "ANAS",
     categorie: "federation",
-    description: "Association de défense et d'accompagnement des personnes atteintes d'albinisme.",
-    pourQuoi: ["Sensibilisation", "Orientation vers les soins (peau, vue)"],
+    description: "Sensibilisation et accès aux soins de la peau et des yeux.",
     ou: "Thiès.",
+    lien: "https://www.seneweb.com/fr/news/Societe/albinisme-lanas-accueille-la-celebration-avec-linauguration-dune-usine-de-cremes-solaires-a-thies_n_494971.html",
+    officiel: false,
   },
   {
-    nom: "Association sénégalaise pour la protection des enfants déficients mentaux",
+    nom: "Association pour la protection des enfants déficients mentaux",
     sigle: "ASEDEME",
     categorie: "federation",
-    description:
-      "Association de parents et de professionnels qui accompagne les enfants ayant une déficience intellectuelle et leurs familles.",
-    pourQuoi: ["Orientation des familles", "Accès au Centre Aminata Mbaye", "Défense des droits des enfants"],
+    description: "Accompagne les familles d'enfants avec une déficience intellectuelle.",
     ou: "Dakar.",
+    lien: "https://www.au-senegal.com/ASEDEME-Association-senegalaise.html?lang=fr",
+    officiel: false,
   },
   {
     nom: "Association des juristes sénégalaises (boutiques de droit)",
     sigle: "AJS",
     categorie: "federation",
-    description:
-      "Association de juristes qui tient des « boutiques de droit » : consultations juridiques gratuites, surtout pour les femmes et les personnes vulnérables.",
-    pourQuoi: [
-      "Conseil juridique gratuit (famille, héritage, violences, foncier)",
-      "Aide pour faire valoir ses droits",
-      "Orientation vers la justice",
-    ],
-    ou: "Boutiques de droit à Dakar et en régions (Kédougou, Mbour…), et boutiques itinérantes.",
+    description: "Conseil juridique gratuit, surtout pour les femmes et les personnes vulnérables.",
+    ou: "Dakar et régions, boutiques itinérantes.",
+    lien: "https://lesoleil.sn/actualites/societe-fait-divers/boutiques-de-droit-au-senegal-quand-les-femmes-portent-la-voix-des-sans-voix/",
+    officiel: false,
   },
   // ── ONG ──
   {
     nom: "Humanity & Inclusion (Handicap International)",
     sigle: "HI",
     categorie: "ong",
-    description:
-      "ONG internationale qui mène au Sénégal des projets d'éducation inclusive, d'insertion professionnelle et d'accès à la santé.",
-    pourQuoi: ["Éducation inclusive", "Accès à l'emploi", "Réadaptation"],
-    ou: "Présente au Sénégal, avec des projets à Dakar et en régions.",
-    site: "https://www.hi.org",
+    description: "Projets d'éducation inclusive, d'emploi et de réadaptation.",
+    ou: "Dakar et régions.",
+    lien: "https://www.hi.org/en/country/senegal",
+    officiel: true,
   },
   {
     nom: "Sightsavers",
     categorie: "ong",
-    description:
-      "ONG internationale spécialisée dans la santé visuelle et l'inclusion des personnes handicapées (éducation, emploi, participation politique).",
-    pourQuoi: ["Soins des yeux, chirurgie de la cataracte", "Projets d'inclusion"],
+    description: "Soins des yeux et projets d'inclusion.",
     ou: "Bureau à Dakar.",
-    site: "https://www.sightsavers.org/where-we-work/senegal/",
+    lien: "https://www.sightsavers.org/where-we-work/senegal/",
+    officiel: true,
   },
 ];
