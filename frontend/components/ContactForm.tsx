@@ -6,10 +6,10 @@ import { CheckCircle, AlertCircle, Send } from "lucide-react";
 /**
  * Formulaire de contact envoyé par Web3Forms (https://web3forms.com).
  * La clé d'accès Web3Forms est publique par conception : elle ne permet que d'envoyer
- * un message vers l'adresse e-mail choisie lors de sa création. Elle se règle dans la
- * variable NEXT_PUBLIC_WEB3FORMS_KEY du projet Vercel du site.
+ * un message vers l'adresse e-mail choisie lors de sa création. La variable
+ * NEXT_PUBLIC_WEB3FORMS_KEY du projet Vercel du site, si elle est définie, la remplace.
  */
-const ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+const ACCESS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY || "0ef54c19-803b-4fc4-9c88-5f5d5f783474";
 
 const inputCls =
   "w-full rounded-lg border-2 border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200";
