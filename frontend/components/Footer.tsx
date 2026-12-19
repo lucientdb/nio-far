@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Heart, Mail, MessageCircle } from "lucide-react";
+import { Heart, Phone } from "lucide-react";
+import ContactForm from "@/components/ContactForm";
 
 export default function Footer() {
   return (
@@ -29,21 +30,22 @@ export default function Footer() {
             <p className="text-sm text-gray-600 leading-relaxed mb-5">
               Un besoin ? Une question ? Nous sommes là pour vous aider.
             </p>
-            <div className="space-y-3 text-sm text-gray-700">
+            <div className="space-y-5 text-sm text-gray-700">
               <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-emerald-700" />
-                <a href="mailto:contact@niofar.sn" className="hover:text-emerald-700 transition-colors">contact@niofar.sn</a>
+                <Phone className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+                <a href="tel:+221773456712" className="hover:text-emerald-700 transition-colors">+221 77 345 67 12</a>
               </div>
-              <div className="flex items-center gap-3">
-                <MessageCircle className="h-5 w-5 text-emerald-700" />
-                <span className="text-gray-700">+221 77 000 00 00</span>
-              </div>
+              <ContactForm />
             </div>
           </div>
         </div>
 
         <div className="border-t border-emerald-700 pt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 text-sm text-gray-600">
           <p>© 2026 Nio Far — Tous droits réservés</p>
+          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/conditions" className="hover:text-emerald-700 transition-colors">Conditions d&apos;utilisation</Link>
+            <Link href="/confidentialite" className="hover:text-emerald-700 transition-colors">Politique de confidentialité</Link>
+          </nav>
           <p className="flex items-center gap-2 text-gray-600">
             <Heart className="h-4 w-4 text-emerald-700" /> Construit pour l'inclusion
           </p>

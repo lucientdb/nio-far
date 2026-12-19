@@ -92,7 +92,7 @@ def _profile(user: User, db: Optional[Session] = None, private: bool = True) -> 
         est_actif=user.est_actif,
         avatar_url=user.avatar_url,
         bio=user.bio,
-        type_handicap=user.type_handicap,
+        type_handicap=user.type_handicap if private else None,  # donnée de santé : jamais publique
         ville=user.ville,
         entreprise_nom=user.entreprise_nom,
         contact=user.contact,
