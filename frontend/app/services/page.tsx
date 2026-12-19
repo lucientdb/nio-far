@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import { getAnnuaireServices, type AnnuaireService } from "@/services/annuaire";
 import { getPublicStats, type PublicStats } from "@/services/stats";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import StructuresUtiles from "@/components/StructuresUtiles";
 
 // ---- Types ----
 type Service = {
@@ -654,6 +655,9 @@ export default function ServicesPage() {
             )}
           </>
         )}
+
+        {/* ===== STRUCTURES D'AIDE ===== */}
+        <StructuresUtiles />
 
         {/* ===== CTA SIGNALER ===== */}
         <div className="mt-10 bg-white border-2 border-gray-200 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-5">
