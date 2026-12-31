@@ -10,8 +10,7 @@ from datetime import datetime, timedelta
 from typing import Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from jose import JWTError
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -23,8 +22,11 @@ from core.security import (
     create_access_token,
     create_refresh_token,
     verify_refresh_token,
+    validate_password_strength,
+    JWTError,
 )
 from core.permissions import PROFILE_TO_ROLE
+from core.rate_limit import rate_limiter
 from core.email_service import send_signup_otp, EmailSendError
 
 router = APIRouter()
@@ -57,6 +59,11 @@ class UserCreate(BaseModel):
     contact: Optional[str] = None
     domaine_intervention: Optional[str] = None
     specialite: Optional[str] = None
+
+    @field_validator("mot_de_passe")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserLogin(BaseModel):
@@ -219,7 +226,11 @@ def _verify_otp(db: Session, user: User, code: str) -> None:
 
 
 @router.post("/register", response_model=RegisterPendingResponse)
-def register(user_data: UserCreate, db: Session = Depends(get_db)):
+def register(
+    user_data: UserCreate,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "register"),
+):
     """
     Crée le compte (non vérifié) et envoie un code à 6 chiffres par email.
     Les tokens JWT ne sont délivrés qu'après POST /verify-email.
@@ -301,15 +312,21 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     except HTTPException:
         raise
     except Exception as exc:
-        print("Register error:", repr(exc))
+        # Ne jamais renvoyer le détail technique au client (fuite d'information) :
+        # on journalise côté serveur et on renvoie un message générique.
+        logger.exception("Erreur inattendue à l'inscription: %r", exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
+            detail="Une erreur interne est survenue. Réessayez plus tard.",
         )
 
 
 @router.post("/verify-email", response_model=TokenResponse)
-def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
+def verify_email(
+    payload: VerifyEmailRequest,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "verify_email"),
+):
     """Valide le code OTP et connecte l'utilisateur."""
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
@@ -326,7 +343,11 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/resend-code", response_model=RegisterPendingResponse)
-def resend_code(payload: ResendCodeRequest, db: Session = Depends(get_db)):
+def resend_code(
+    payload: ResendCodeRequest,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(3, 300, "resend_code"),
+):
     """Renvoie un code OTP pour un compte non vérifié."""
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
@@ -349,7 +370,11 @@ def resend_code(payload: ResendCodeRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login")
-def login(user_data: UserLogin, db: Session = Depends(get_db)):
+def login(
+    user_data: UserLogin,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "login"),
+):
     email = user_data.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     if not user:

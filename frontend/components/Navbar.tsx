@@ -152,8 +152,9 @@ export default function Navbar() {
       await mod.markNotificationRead(n.id);
       setNotifications(prev => prev.map(notif => notif.id === n.id ? { ...notif, read: true } : notif));
     } catch { /* ignore */ }
-    // Rediriger si data présent
-    if (n.data) {
+    // Rediriger si data présent — uniquement vers un chemin interne
+    // (jamais une URL absolue ou un schéma javascript:), par sécurité.
+    if (n.data && /^\/(?!\/)/.test(n.data)) {
       setNotificationsOpen(false);
       router.push(n.data);
     }

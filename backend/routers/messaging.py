@@ -1,20 +1,34 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
-from models import User, Message, Notification
+from models import User, Message, Notification, Post
 from core.deps import get_current_user
+from core.rate_limit import rate_limiter
 from schemas.helpers import message_to_dict, notification_to_dict
 
 router = APIRouter()
+
+# Longueur max alignée sur la colonne Message.contenu (String(1000)).
+MESSAGE_MAX_LENGTH = 1000
 
 
 class SendMessageRequest(BaseModel):
     receiver_id: int
     contenu: str
     post_id: Optional[int] = None
+
+    @field_validator("contenu")
+    @classmethod
+    def _check_contenu(cls, v: str) -> str:
+        v = (v or "").strip()
+        if not v:
+            raise ValueError("Le message ne peut pas être vide")
+        if len(v) > MESSAGE_MAX_LENGTH:
+            raise ValueError(f"Le message ne peut pas dépasser {MESSAGE_MAX_LENGTH} caractères")
+        return v
 
 
 class MarkReadResponse(BaseModel):
@@ -26,13 +40,20 @@ def send_message(
     data: SendMessageRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _rl: None = rate_limiter(20, 60, "send_message"),
 ):
-    receiver = db.query(User).filter(User.id == data.receiver_id).first()
+    receiver = db.query(User).filter(User.id == data.receiver_id, User.est_actif == True).first()
     if not receiver:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur destinataire introuvable")
 
     if receiver.id == current_user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Vous ne pouvez pas vous envoyer un message à vous-même")
+
+    # Si un post est référencé, il doit exister (évite les références forgées).
+    if data.post_id is not None:
+        post_exists = db.query(Post.id).filter(Post.id == data.post_id).first()
+        if not post_exists:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Publication référencée introuvable")
 
     message = Message(
         sender_id=current_user.id,

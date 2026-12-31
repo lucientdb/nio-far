@@ -469,7 +469,7 @@ export default function ForumPage() {
                         if (!sharePostId) return;
                         const link = `${window.location.origin}/forum/post/${sharePostId}`;
                         const text = encodeURIComponent(`Découvrez ce post sur Nio Far : ${link}`);
-                        window.open(`https://wa.me/?text=${text}`, "_blank");
+                        window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
                         // Enregistrer le partage
                         try {
                           const result = await sharePost(sharePostId, { type: "external", confirmed: true });
@@ -490,7 +490,7 @@ export default function ForumPage() {
                       onClick={async () => {
                         if (!sharePostId) return;
                         const link = encodeURIComponent(`${window.location.origin}/forum/post/${sharePostId}`);
-                        window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${link}`, "_blank");
+                        window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${link}`, "_blank", "noopener,noreferrer");
                         try {
                           const result = await sharePost(sharePostId, { type: "external", confirmed: true });
                           setPosts(prev => prev.map(p => p.id === sharePostId ? { ...p, shares_count: result.shares_count } : p));

@@ -33,6 +33,23 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 MAX_AVATAR_SIZE = 5 * 1024 * 1024       # 5 MB
 
 
+def _sniff_image_type(content: bytes) -> str | None:
+    """Déduit le vrai type d'image à partir des octets de signature (magic bytes).
+
+    Le Content-Type envoyé par le client n'est pas fiable : on vérifie que le
+    contenu réel est bien une image des formats autorisés (défense en profondeur
+    contre les fichiers polyglotes / renommés)."""
+    if content[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if content[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if content[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 def _cloudinary_config() -> tuple[str, str, str] | None:
     cloud = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
     key = os.getenv("CLOUDINARY_API_KEY", "").strip()
@@ -46,7 +63,9 @@ def _upload_to_cloudinary(content: bytes, filename: str, folder: str) -> str:
     cloud, key, secret = _cloudinary_config()
     timestamp = str(int(time.time()))
     to_sign = f"folder={folder}&timestamp={timestamp}{secret}"
-    signature = hashlib.sha1(to_sign.encode("utf-8")).hexdigest()
+    # SHA-1 imposé par le schéma de signature de l'API Cloudinary (pas un choix de
+    # sécurité de notre part) : usedforsecurity=False documente l'intention.
+    signature = hashlib.sha1(to_sign.encode("utf-8"), usedforsecurity=False).hexdigest()
     try:
         with httpx.Client(timeout=60.0) as client:
             resp = client.post(
@@ -74,6 +93,14 @@ def _save_file(upload: UploadFile, dest_dir: Path, max_size: int, allowed_types:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=f"Fichier trop volumineux (max {max_size // 1024 // 1024} MB)",
+        )
+
+    # Le contenu réel doit correspondre à une vraie image (pas seulement l'en-tête déclaré)
+    sniffed = _sniff_image_type(content)
+    if sniffed is None or sniffed not in allowed_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Le fichier n'est pas une image valide.",
         )
 
     ext = Path(upload.filename or "file").suffix or ".bin"
