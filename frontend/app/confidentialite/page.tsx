@@ -43,7 +43,7 @@ export default function ConfidentialitePage() {
                 <li><strong>Candidatures</strong> : votre CV et le message qui l&apos;accompagne, seulement si vous postulez à une offre.</li>
                 <li><strong>Formulaire de contact</strong> : nom, e-mail et message, utilisés seulement pour vous répondre.</li>
                 <li><strong>Données techniques</strong> : jetons de connexion gardés dans votre navigateur pour rester connecté. Nous n&apos;utilisons ni publicité ni traceur publicitaire.</li>
-                <li><strong>Consultation hors ligne</strong> : votre navigateur garde une copie des pages et des listes publiques (services, formations, offres d&apos;emploi sans le nom de la personne qui publie). Vos messages, votre profil et vos candidatures n&apos;y sont jamais enregistrés.</li>
+                <li><strong>Consultation hors ligne</strong> : votre navigateur garde une copie des pages et des listes publiques (services, formations, offres d&apos;emploi, agenda et articles, sans le nom de la personne qui publie). Vos messages, votre profil et vos candidatures n&apos;y sont jamais enregistrés.</li>
               </ul>
             </>
           ),

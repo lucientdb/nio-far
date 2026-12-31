@@ -14,7 +14,7 @@ export default function CarteArticle({ article: a, niveau: Titre = "h3" }: { art
         </Titre>
         <p className="mt-2 line-clamp-3 text-base text-gray-700">{a.resume}</p>
         <p className="mt-auto pt-4 text-sm font-semibold text-gray-600">
-          {a.auteur.nom}, {formatDate(a.publie_le ?? a.cree_le)}
+          {a.auteur.nom && `${a.auteur.nom}, `}{formatDate(a.publie_le ?? a.cree_le)}
         </p>
       </div>
     </article>

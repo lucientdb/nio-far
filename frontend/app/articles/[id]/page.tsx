@@ -55,7 +55,8 @@ export default function ArticlePage() {
             <p className="font-bold text-emerald-800">{CATEGORIES_ARTICLE[a.categorie] ?? a.categorie}</p>
             <h1 className="mt-1 text-3xl font-black leading-tight text-gray-900 sm:text-4xl">{a.titre}</h1>
             <p className="mt-3 font-semibold text-gray-600">
-              {a.auteur.nom}, {formatDate(a.publie_le ?? a.cree_le)}. Lecture : {dureeLecture(a.contenu)} min.
+              {/* Sans réseau, la copie gardée ne contient pas le nom de l'auteur */}
+              {a.auteur.nom && `${a.auteur.nom}, `}{formatDate(a.publie_le ?? a.cree_le)}. Lecture : {dureeLecture(a.contenu)} min.
             </p>
             <p className="my-8 text-xl font-semibold leading-relaxed text-gray-900">{a.resume}</p>
             <TexteRiche texte={a.contenu} />
