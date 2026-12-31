@@ -54,3 +54,62 @@ jobs:
           node-version: "22"
       - run: npm ci
       - run: npm run build
+
+  e2e:
+    name: End-to-end — Playwright
+    # ubuntu-latest (26.04) n'est pas supporté par Playwright --with-deps ;
+    # on épingle la 24.04 pour l'installation des dépendances système du navigateur.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: niofar
+          POSTGRES_PASSWORD: niofar
+          POSTGRES_DB: niofar_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://niofar:niofar@localhost:5432/niofar_test
+      SECRET_KEY: ci_secret_key_0123456789abcdef0123456789abcdef
+      EMAIL_VERIFICATION_REQUIRED: "false"
+      RATE_LIMIT_ENABLED: "false"
+      BACKEND_URL: http://127.0.0.1:8010
+      E2E_BASE_URL: http://127.0.0.1:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Backend : tables + comptes de test + serveur
+      - name: Démarrer le backend
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python init_db.py
+          python seed_e2e.py
+          nohup uvicorn main:app --port 8010 >/tmp/uvicorn.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8010/health && break || sleep 1; done
+      # Frontend : build + serveur de production
+      - name: Construire et démarrer le frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+          nohup npx next start -p 3100 >/tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3100/ >/dev/null && break || sleep 1; done
+      - name: Tests end-to-end
+        working-directory: frontend
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
