@@ -12,6 +12,10 @@ from typing import Optional
 
 router = APIRouter()
 
+# Rôles pour lesquels le champ « contact » est un point de contact professionnel
+# public ; pour les particuliers il reste privé (non divulgué sur le profil public).
+_PUBLIC_CONTACT_ROLES = {UserRole.expert, UserRole.entreprise, UserRole.ong}
+
 
 class UserStats(BaseModel):
     publications: int = 0
@@ -100,7 +104,9 @@ def _profile(user: User, db: Optional[Session] = None, private: bool = True) -> 
         type_handicap=user.type_handicap if private else None,  # donnée de santé : jamais publique
         ville=user.ville,
         entreprise_nom=user.entreprise_nom,
-        contact=user.contact,
+        # Le contact n'est public que pour les comptes pros (expert/entreprise/ONG),
+        # où il sert de point de contact ; pour un particulier il reste privé.
+        contact=user.contact if (private or user.role in _PUBLIC_CONTACT_ROLES) else None,
         domaine_intervention=user.domaine_intervention,
         specialite=user.specialite,
         is_verified=bool(user.is_verified),
