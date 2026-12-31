@@ -3,14 +3,14 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { getJobs, type Job } from "@/services/jobs";
 import { getStoredUser, isAuthenticated } from "@/lib/auth";
-import { sendMessage } from "@/services/messaging";
+import FormulaireCandidature from "@/components/candidatures/FormulaireCandidature";
 import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import {
   Search, MapPin, Briefcase, Clock, ChevronRight, Filter,
   X, Building2, ArrowRight, CheckCircle, Star, Bookmark,
   BookmarkCheck, Share2, Users, Accessibility, Wifi,
-  GraduationCap, Heart, SlidersHorizontal, ExternalLink
+  GraduationCap, Heart, SlidersHorizontal, Send
 } from "lucide-react";
 
 // ---- Types ----
@@ -75,7 +75,7 @@ function jobToOffre(j: Job, index: number): Offre {
     avantages: [],
     nouveau: isRecent,
     sauvegarde: false,
-    verifie: j.est_actif,
+    verifie: Boolean(j.auteur.is_verified),
     avatarBg: AVATAR_BGS[index % AVATAR_BGS.length],
     auteurId: j.auteur.id,
   };
@@ -83,38 +83,27 @@ function jobToOffre(j: Job, index: number): Offre {
 
 // ---- Modal détail offre ----
 function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
+  const [formulaireOuvert, setFormulaireOuvert] = useState(false);
+  // Un clic à côté ne doit pas faire perdre une candidature en cours de saisie
   const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+    if (!formulaireOuvert) onClose();
+  }, [onClose, formulaireOuvert]);
   
   const modalRef = useClickOutside<HTMLDivElement>(handleClose);
   const router = useRouter();
-  const [postulerEtat, setPostulerEtat] = useState<"idle" | "envoi" | "ok" | "erreur">("idle");
-  const [postulerMessage, setPostulerMessage] = useState("");
+  const [erreurPostuler, setErreurPostuler] = useState("");
 
-  const handlePostuler = async () => {
+  const handlePostuler = () => {
     if (!isAuthenticated()) {
       router.push("/connexion");
       return;
     }
     const me = getStoredUser();
-    if (me && me.id === offre.auteurId) {
-      setPostulerEtat("erreur");
-      setPostulerMessage("Vous êtes l'auteur de cette offre.");
+    if (me && me.role !== "user" && me.role !== "expert") {
+      setErreurPostuler("Seuls les comptes de membres et d'experts peuvent postuler.");
       return;
     }
-    setPostulerEtat("envoi");
-    try {
-      await sendMessage(
-        offre.auteurId,
-        `Bonjour, je souhaite postuler à votre offre « ${offre.titre} » (${offre.entreprise}). Je reste disponible pour échanger et vous transmettre mon CV.`
-      );
-      setPostulerEtat("ok");
-      setPostulerMessage("Candidature envoyée ! Le recruteur vous répondra dans votre messagerie.");
-    } catch (e: any) {
-      setPostulerEtat("erreur");
-      setPostulerMessage(e?.response?.data?.detail || "Impossible d'envoyer la candidature. Réessayez.");
-    }
+    setFormulaireOuvert(true);
   };
 
   return (
@@ -137,6 +126,16 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </button>
         </div>
 
+        {formulaireOuvert ? (
+          <div className="px-7 py-6">
+            <FormulaireCandidature
+              jobId={offre.id}
+              entreprise={offre.entreprise}
+              recruteurVerifie={offre.verifie}
+              onAnnuler={() => setFormulaireOuvert(false)}
+            />
+          </div>
+        ) : (
         <div className="px-7 py-6 flex flex-col gap-6">
 
           {/* Badges */}
@@ -149,7 +148,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
             )}
             {offre.verifie && (
               <span className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">
-                <CheckCircle size={13} /> Offre vérifiée
+                <CheckCircle size={13} /> Recruteur vérifié
               </span>
             )}
             {offre.nouveau && (
@@ -209,28 +208,22 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           )}
 
           {/* Actions */}
-          {postulerMessage && (
-            <p
-              role="status"
-              className={`text-sm font-semibold rounded-xl px-4 py-3 ${postulerEtat === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
-            >
-              {postulerMessage}
-            </p>
+          {erreurPostuler && (
+            <p role="alert" className="text-sm font-semibold rounded-xl px-4 py-3 bg-red-50 text-red-700">{erreurPostuler}</p>
           )}
           <div className="flex gap-3 pt-2 border-t border-gray-100">
             <button
               onClick={handlePostuler}
-              disabled={postulerEtat === "envoi" || postulerEtat === "ok"}
-              className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2"
             >
-              <ExternalLink size={18} />
-              {postulerEtat === "envoi" ? "Envoi..." : postulerEtat === "ok" ? "Candidature envoyée" : "Postuler maintenant"}
+              <Send size={18} aria-hidden /> Postuler avec mon CV
             </button>
             <button aria-label="Partager cette offre" className="w-12 h-12 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
               <Share2 size={18} />
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
