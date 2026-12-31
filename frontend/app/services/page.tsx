@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import { getAnnuaireServices, type AnnuaireService } from "@/services/annuaire";
 import { getPublicStats, type PublicStats } from "@/services/stats";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import StructuresUtiles from "@/components/StructuresUtiles";
 
 // ---- Types ----
 type Service = {
@@ -414,6 +415,9 @@ export default function ServicesPage() {
   const gratuitsCount = services.filter((s) => s.gratuit).length;
   const regionsCount = new Set(services.flatMap((s) => s.villes)).size;
 
+  // Annuaire dynamique vide (ou indisponible) : on n'affiche que les structures d'aide
+  const annuaireVide = !loadingServices && (loadError || services.length === 0);
+
   const headerStats = [
     {
       n: loadingStats ? "…" : String(stats?.services_count ?? services.length),
@@ -467,31 +471,30 @@ export default function ServicesPage() {
             Aides, droits et accompagnement
           </h1>
           <p className="text-lg font-semibold text-gray-600 max-w-xl leading-relaxed mb-8">
-            Toutes les structures officielles, programmes gouvernementaux et
-            associations disponibles au Sénégal pour vous accompagner.
+            Où trouver de l&apos;aide, une information ou une orientation au Sénégal.
           </p>
 
           {/* Stats */}
+          {!annuaireVide && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {headerStats.map(s => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex items-center gap-3">
-                <s.icon size={22} className={s.color} />
-                <div>
+              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <s.icon size={22} className={s.color} />
                   <div className="text-xl font-black text-gray-900">{s.n}</div>
-                  <div className="text-sm font-semibold text-gray-500">{s.l}</div>
                 </div>
+                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
               </div>
             ))}
           </div>
+          )}
 
           {/* Alerte info */}
           <div className="flex items-start gap-3 bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
             <AlertCircle size={20} className="text-emerald-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-black text-emerald-800">Informations à vérifier</p>
-              <p className="text-sm font-semibold text-emerald-700 mt-0.5 leading-relaxed">
-                Les horaires et contacts peuvent évoluer. Nous recommandons de vérifier
-                directement auprès des structures avant tout déplacement.
+              <p className="text-sm font-semibold text-emerald-800 leading-relaxed">
+                Vérifiez les informations auprès de la structure avant de vous déplacer.
               </p>
             </div>
           </div>
@@ -500,6 +503,7 @@ export default function ServicesPage() {
 
       <div className="max-w-6xl mx-auto px-6 py-10">
 
+        {!annuaireVide && (<>
         {/* ===== FILTRES ===== */}
         <div className="bg-white border-2 border-gray-200 rounded-2xl p-5 mb-8 flex flex-col gap-5">
 
@@ -654,6 +658,11 @@ export default function ServicesPage() {
             )}
           </>
         )}
+
+        </>)}
+
+        {/* ===== STRUCTURES D'AIDE ===== */}
+        <StructuresUtiles />
 
         {/* ===== CTA SIGNALER ===== */}
         <div className="mt-10 bg-white border-2 border-gray-200 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-5">

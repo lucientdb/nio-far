@@ -1,11 +1,12 @@
-import axios from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { getToken, logout } from "./auth";
 import { getApiBaseUrl } from "./config";
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
   headers: { "Content-Type": "application/json" },
-  timeout: 30000,
+  // 60 s : l'hébergeur gratuit du backend peut mettre ~1 min à se réveiller
+  timeout: 60000,
 });
 
 api.interceptors.request.use((config) => {
@@ -16,21 +17,49 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  if (process.env.NODE_ENV !== "production") {
-    console.debug("API request", {
-      method: config.method,
-      url: config.url,
-      baseURL: config.baseURL,
-      token: token ? "present" : "missing",
-    });
-  }
   return config;
 });
 
+let refreshPromise: Promise<string | null> | null = null;
+
+/** Échange le refresh token contre un nouveau jeton d'accès (une seule requête à la fois). */
+async function refreshAccessToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const refreshToken = localStorage.getItem("refresh_token");
+  if (!refreshToken) return null;
+
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(`${getApiBaseUrl()}/api/auth/refresh`, { refresh_token: refreshToken }, { timeout: 60000 })
+      .then(({ data }) => {
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("refresh_token", data.refresh_token);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        return data.access_token as string;
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 api.interceptors.response.use(
   (res) => res,
-  (error) => {
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+
     if (error.response?.status === 401 && typeof window !== "undefined") {
+      if (original && !original._retry) {
+        original._retry = true;
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          original.headers = original.headers ?? {};
+          original.headers.Authorization = `Bearer ${newToken}`;
+          return api(original);
+        }
+      }
       logout();
       window.location.href = "/connexion";
     }

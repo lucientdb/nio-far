@@ -9,7 +9,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 const geist = Geist({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Nio Far — Plateforme nationale d'inclusion",
+  title: "Nio Far — Plateforme d'inclusion",
   description: "Ressources, communauté et opportunités pour les personnes en situation de handicap au Sénégal.",
 };
 

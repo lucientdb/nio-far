@@ -19,9 +19,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     # Extend userrole enum (PostgreSQL)
-    op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'expert'")
-    op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'entreprise'")
-    op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'ong'")
+    # ADD VALUE doit être validé avant d'être utilisé (sinon échec sur base neuve)
+    with op.get_context().autocommit_block():
+        op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'expert'")
+        op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'entreprise'")
+        op.execute("ALTER TYPE userrole ADD VALUE IF NOT EXISTS 'ong'")
 
     # Migrate moderateur -> expert
     op.execute("UPDATE users SET role = 'expert' WHERE role = 'moderateur'")

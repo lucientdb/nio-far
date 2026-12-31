@@ -2,16 +2,22 @@
 Router pour l'administration
 Gestion complète de la plateforme (utilisateurs, contenu, statistiques)
 """
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from database import get_db
 from models.user import User, UserRole
-from models.post import Post
+from models.post import Post, PostStatut
 from models.content import Temoignage, Podcast, Job, Expert, Signalement
 from core.deps import require_admin
 
-router = APIRouter(prefix="/admin", tags=["Administration"])
+router = APIRouter()
+
+ORGANISATION_ROLES = [UserRole.entreprise, UserRole.ong]
+VERIFIABLE_ROLES = [UserRole.expert, UserRole.entreprise, UserRole.ong]
 
 
 @router.get("/stats")
@@ -23,21 +29,20 @@ def get_admin_stats(
     stats = {
         "users": {
             "total": db.query(User).count(),
-            "users": db.query(User).filter(User.role == UserRole.USER).count(),
-            "experts": db.query(User).filter(User.role == UserRole.EXPERT).count(),
-            "organisations": db.query(User).filter(User.role == UserRole.ORGANISATION).count(),
-            "moderateurs": db.query(User).filter(User.role == UserRole.MODERATEUR).count(),
-            "admins": db.query(User).filter(User.role == UserRole.ADMIN).count(),
+            "users": db.query(User).filter(User.role == UserRole.user).count(),
+            "experts": db.query(User).filter(User.role == UserRole.expert).count(),
+            "organisations": db.query(User).filter(User.role.in_(ORGANISATION_ROLES)).count(),
+            "admins": db.query(User).filter(User.role == UserRole.admin).count(),
             "actifs": db.query(User).filter(User.est_actif == True).count(),
             "en_attente_verification": db.query(User).filter(
-                User.est_expert_verifie == False,
-                User.role.in_([UserRole.EXPERT, UserRole.ORGANISATION])
+                User.is_verified.isnot(True),
+                User.role.in_(VERIFIABLE_ROLES)
             ).count()
         },
         "contenu": {
             "posts_total": db.query(Post).count(),
             "posts_publies": db.query(Post).filter(Post.est_publie == True).count(),
-            "posts_en_attente": db.query(Post).filter(Post.est_publie == False).count(),
+            "posts_en_attente": db.query(Post).filter(Post.statut == PostStatut.en_attente).count(),
             "temoignages_total": db.query(Temoignage).count(),
             "temoignages_publies": db.query(Temoignage).filter(Temoignage.est_publie == True).count(),
             "temoignages_en_attente": db.query(Temoignage).filter(Temoignage.est_publie == False).count(),
@@ -88,7 +93,7 @@ def get_all_users(
             "email": u.email,
             "role": u.role.value,
             "est_actif": u.est_actif,
-            "est_verifie": u.est_expert_verifie,
+            "est_verifie": bool(u.is_verified),
             "cree_le": u.cree_le.isoformat()
         }
         for u in users
@@ -102,8 +107,8 @@ def get_pending_verifications(
 ):
     """Utilisateurs en attente de vérification (experts/organisations)"""
     users = db.query(User).filter(
-        User.est_expert_verifie == False,
-        User.role.in_([UserRole.EXPERT, UserRole.ORGANISATION])
+        User.is_verified.isnot(True),
+        User.role.in_(VERIFIABLE_ROLES)
     ).all()
     
     return [
@@ -114,7 +119,7 @@ def get_pending_verifications(
             "email": u.email,
             "role": u.role.value,
             "specialite": u.specialite,
-            "entreprise_nom": u.nom_organisation,
+            "entreprise_nom": u.entreprise_nom,
             "cree_le": u.cree_le.isoformat()
         }
         for u in users
@@ -132,10 +137,12 @@ def verify_user(
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
     
-    if user.role not in [UserRole.EXPERT, UserRole.ORGANISATION]:
+    if user.role not in VERIFIABLE_ROLES:
         raise HTTPException(status_code=400, detail="Seuls les experts et organisations peuvent être vérifiés")
-    
-    user.est_expert_verifie = True
+
+    user.is_verified = True
+    user.verification_type = "admin"
+    user.verified_at = datetime.utcnow()
     db.commit()
     return {"message": f"Utilisateur {user.prenom} {user.nom} vérifié", "user_id": user_id}
 
@@ -151,7 +158,9 @@ def unverify_user(
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
     
-    user.est_expert_verifie = False
+    user.is_verified = False
+    user.verification_type = None
+    user.verified_at = None
     db.commit()
     return {"message": "Vérification retirée", "user_id": user_id}
 
@@ -174,8 +183,10 @@ def change_user_role(
     try:
         user.role = UserRole(new_role)
         # Reset vérification si changement de rôle
-        if new_role not in [UserRole.EXPERT.value, UserRole.ORGANISATION.value]:
-            user.est_expert_verifie = False
+        if user.role not in VERIFIABLE_ROLES:
+            user.is_verified = False
+            user.verification_type = None
+            user.verified_at = None
         db.commit()
         return {"message": f"Rôle changé vers {new_role}", "user_id": user_id}
     except ValueError:
@@ -216,9 +227,17 @@ def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
     
-    db.delete(user)
-    db.commit()
-    return {"message": f"Utilisateur {user.prenom} {user.nom} supprimé", "user_id": user_id}
+    full_name = f"{user.prenom} {user.nom}"
+    try:
+        db.delete(user)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Cet utilisateur a du contenu lié (offres, témoignages, podcasts...). Désactivez-le plutôt.",
+        )
+    return {"message": f"Utilisateur {full_name} supprimé", "user_id": user_id}
 
 
 @router.delete("/content/post/{post_id}")

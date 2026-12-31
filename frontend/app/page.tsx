@@ -7,7 +7,6 @@ import {
   Briefcase,
   Clock,
   Heart,
-  MapPin,
   MessageCircle,
   Mic,
   Play,
@@ -216,16 +215,6 @@ export default function HomePage() {
 
         <div className="relative max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10 items-center">
           <div>
-            <span className="inline-flex flex-col items-center gap-1 bg-white border-2 border-emerald-700 text-emerald-800 text-sm font-bold px-4 py-2 rounded-full mb-5 shadow-md">
-  <span className="flex items-center gap-2">
-    <span className="w-2 h-2 bg-emerald-700 rounded-full animate-pulse" />
-    Nio-Far
-  </span>
-  <span className="flex items-center gap-1 text-sm font-semibold text-emerald-700">
-    <MapPin className="h-3.5 w-3.5" />
-    Sénégal · Plateforme inclusive
-  </span>
-</span>
             <h1 className="text-5xl md:text-6xl font-black text-gray-900 leading-tight mb-4">
               Ensemble,{" "}
               <span className="text-emerald-700 relative">
@@ -250,12 +239,12 @@ export default function HomePage() {
               {loadingStats
                 ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
                 : heroStats.map((s) => (
-                    <div key={s.l} className="flex items-center gap-2 min-w-[150px]">
-                      <s.icon className="h-5 w-5 text-emerald-600" />
-                      <div>
+                    <div key={s.l} className="flex flex-col gap-1 min-w-[150px]">
+                      <div className="flex items-center gap-2">
+                        <s.icon className="h-5 w-5 text-emerald-600" />
                         <div className="text-base font-semibold text-gray-900">{s.n}</div>
-                        <div className="text-sm text-gray-400">{s.l}</div>
                       </div>
+                      <div className="text-sm text-gray-400">{s.l}</div>
                     </div>
                   ))}
             </div>

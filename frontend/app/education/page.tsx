@@ -523,12 +523,12 @@ export default function EducationPage() {
           {/* Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {headerStats.map(s => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex items-center gap-3">
-                <s.icon size={22} className={s.color} />
-                <div>
+              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <s.icon size={22} className={s.color} />
                   <div className="text-xl font-black text-gray-900">{s.n}</div>
-                  <div className="text-sm font-semibold text-gray-500">{s.l}</div>
                 </div>
+                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
               </div>
             ))}
           </div>

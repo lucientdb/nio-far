@@ -1,0 +1,94 @@
+"use client";
+
+import { useState } from "react";
+import { Building2, ExternalLink, HandHeart, Landmark, MapPin, Stethoscope, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { STRUCTURES, STRUCTURE_CATEGORIES, type StructureCategorie } from "@/lib/structures";
+
+const ICONS: Record<StructureCategorie, LucideIcon> = {
+  public: Landmark,
+  centre: Stethoscope,
+  federation: Users,
+  ong: HandHeart,
+};
+
+const LABELS: Record<StructureCategorie, string> = {
+  public: "Service public",
+  centre: "Centre spécialisé",
+  federation: "Association",
+  ong: "ONG",
+};
+
+export default function StructuresUtiles() {
+  const [filtre, setFiltre] = useState<StructureCategorie | "toutes">("toutes");
+  const liste = STRUCTURES.filter((s) => filtre === "toutes" || s.categorie === filtre);
+
+  return (
+    <section id="structures" aria-labelledby="structures-titre" className="mt-12 first:mt-0">
+      <div className="flex items-start gap-3 mb-2">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
+          <Building2 size={22} className="text-emerald-700" />
+        </div>
+        <div>
+          <h2 id="structures-titre" className="text-2xl font-black text-gray-900">
+            Structures d&apos;aide et d&apos;orientation
+          </h2>
+        </div>
+      </div>
+
+      <div role="group" aria-label="Filtrer les structures" className="flex flex-wrap gap-2 my-5">
+        {STRUCTURE_CATEGORIES.map((c) => (
+          <button
+            key={c.value}
+            onClick={() => setFiltre(c.value)}
+            aria-pressed={filtre === c.value}
+            className={`px-4 py-2 rounded-xl text-sm font-bold border-2 transition-colors ${
+              filtre === c.value
+                ? "bg-gray-900 text-white border-gray-900"
+                : "bg-white text-gray-700 border-gray-200 hover:border-gray-400"
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {liste.map((s) => {
+          const Icon = ICONS[s.categorie];
+          return (
+            <li key={s.nom} className="bg-white border-2 border-gray-200 rounded-2xl p-5 flex flex-col gap-2">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center flex-shrink-0">
+                  <Icon size={20} className="text-emerald-700" />
+                </div>
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wide text-emerald-700">{LABELS[s.categorie]}</p>
+                  <h3 className="text-lg font-black text-gray-900 leading-snug">
+                    {s.nom}
+                    {s.sigle && <span className="text-gray-400 font-bold"> ({s.sigle})</span>}
+                  </h3>
+                </div>
+              </div>
+              <p className="text-base font-semibold text-gray-600">{s.description}</p>
+              <p className="text-sm font-semibold text-gray-500 flex gap-2">
+                <MapPin size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                {s.ou}
+              </p>
+              <a
+                href={s.lien}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-auto text-sm font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 w-fit"
+              >
+                {s.officiel ? "Site officiel" : "En savoir plus"}
+                <span className="sr-only"> sur {s.sigle ?? s.nom} (nouvel onglet)</span>
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -6,8 +6,8 @@ from models import User, Post, Like
 from models.user import UserRole
 from core.deps import get_current_user
 from core.permissions import require_roles
-from core.security import verify_password, hash_password
-from pydantic import BaseModel, EmailStr
+from core.security import verify_password, hash_password, validate_password_strength
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
 
 router = APIRouter()
@@ -23,7 +23,7 @@ class UserProfile(BaseModel):
     id: int
     nom: str
     prenom: str
-    email: EmailStr
+    email: Optional[EmailStr] = None
     username: Optional[str]
     role: str
     est_actif: bool
@@ -68,8 +68,13 @@ class PasswordUpdate(BaseModel):
     ancien_mot_de_passe: str
     nouveau_mot_de_passe: str
 
+    @field_validator("nouveau_mot_de_passe")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
-def _profile(user: User, db: Optional[Session] = None) -> UserProfile:
+
+def _profile(user: User, db: Optional[Session] = None, private: bool = True) -> UserProfile:
     stats = None
     if db:
         publications = db.query(func.count(Post.id)).filter(Post.user_id == user.id, Post.est_publie == True).scalar() or 0
@@ -86,13 +91,13 @@ def _profile(user: User, db: Optional[Session] = None) -> UserProfile:
         id=user.id,
         nom=user.nom,
         prenom=user.prenom,
-        email=user.email,
+        email=user.email if private else None,
         username=user.username,
         role=user.role.value,
         est_actif=user.est_actif,
         avatar_url=user.avatar_url,
         bio=user.bio,
-        type_handicap=user.type_handicap,
+        type_handicap=user.type_handicap if private else None,  # donnée de santé : jamais publique
         ville=user.ville,
         entreprise_nom=user.entreprise_nom,
         contact=user.contact,
@@ -101,7 +106,7 @@ def _profile(user: User, db: Optional[Session] = None) -> UserProfile:
         is_verified=bool(user.is_verified),
         verification_type=user.verification_type,
         verified_at=user.verified_at.isoformat() if user.verified_at else None,
-        pro_email=user.pro_email,
+        pro_email=user.pro_email if private else None,
         stats=stats,
         cree_le=user.cree_le.isoformat() if user.cree_le else None,
     )
@@ -204,11 +209,16 @@ def get_user_profile(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == user_id, User.est_actif == True).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé")
-    return _profile(user, db)
+    # Profil public : on ne divulgue pas l'adresse email
+    return _profile(user, db, private=False)
 
 
 @router.get("/search", response_model=list[dict])
-def search_users(q: str = "", db: Session = Depends(get_db)):
+def search_users(
+    q: str = "",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     if not q.strip():
         return []
     query = f"%{q.strip().lower()}%"

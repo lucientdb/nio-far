@@ -4,6 +4,8 @@ Guide complet pour lancer le projet backend + frontend
 
 ---
 
+> Pour mettre le site en ligne (version de test gratuite), voir **DEPLOIEMENT.md**.
+
 ## 📋 Prérequis
 
 ### Backend (Python)
@@ -30,8 +32,8 @@ pip install -r requirements.txt
 # Vérifier que le .env est correct
 cat .env  # ou notepad .env sur Windows
 
-# Appliquer les migrations
-alembic upgrade head
+# Créer les tables (base vide) ou appliquer les migrations (base existante)
+python init_db.py
 
 # Créer un admin (optionnel)
 python create_admin.py

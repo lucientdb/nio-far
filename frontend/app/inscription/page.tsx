@@ -154,6 +154,16 @@ export default function InscriptionPage() {
         throw new Error(detail);
       }
 
+      // Vérification email désactivée côté serveur (version de test) : connexion directe
+      if (data.requires_verification === false && data.access_token) {
+        localStorage.setItem("token", data.access_token);
+        localStorage.setItem("refresh_token", data.refresh_token || "");
+        localStorage.setItem("user", JSON.stringify(data.user));
+        window.dispatchEvent(new Event("auth-change"));
+        setEtape(4);
+        return;
+      }
+
       // Pas de token tant que l'email n'est pas vérifié
       setOtpCode("");
       setEtape(3);

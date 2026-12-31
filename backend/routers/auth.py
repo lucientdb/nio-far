@@ -4,13 +4,13 @@ Authentification Nio-Far — inscription avec validation email par code OTP.
 import hashlib
 import hmac
 import logging
-import random
+import os
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from jose import JWTError
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -22,8 +22,11 @@ from core.security import (
     create_access_token,
     create_refresh_token,
     verify_refresh_token,
+    validate_password_strength,
+    JWTError,
 )
 from core.permissions import PROFILE_TO_ROLE
+from core.rate_limit import rate_limiter
 from core.email_service import send_signup_otp, EmailSendError
 
 router = APIRouter()
@@ -32,6 +35,14 @@ logger = logging.getLogger("auth")
 OTP_TYPE = "signup_otp"
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
+
+
+def email_verification_required() -> bool:
+    """
+    EMAIL_VERIFICATION_REQUIRED=false désactive le code OTP (version de test
+    sans service d'email). Par défaut la vérification est obligatoire.
+    """
+    return os.getenv("EMAIL_VERIFICATION_REQUIRED", "true").lower() not in ("0", "false", "no")
 
 
 class UserCreate(BaseModel):
@@ -48,6 +59,11 @@ class UserCreate(BaseModel):
     contact: Optional[str] = None
     domaine_intervention: Optional[str] = None
     specialite: Optional[str] = None
+
+    @field_validator("mot_de_passe")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
 
 
 class UserLogin(BaseModel):
@@ -75,6 +91,25 @@ class RegisterPendingResponse(BaseModel):
     requires_verification: bool = True
     email: str
     message: str
+    # Présents seulement si la vérification email est désactivée
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
+    user: Optional[dict] = None
+
+
+def _register_without_otp(db: Session, user: User) -> "RegisterPendingResponse":
+    user.email_verified = True
+    db.commit()
+    db.refresh(user)
+    tokens = _issue_tokens(user)
+    return RegisterPendingResponse(
+        requires_verification=False,
+        email=user.email,
+        message="Compte créé.",
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        user=tokens.user,
+    )
 
 
 class RefreshTokenRequest(BaseModel):
@@ -120,7 +155,7 @@ def _create_and_send_otp(db: Session, user: User) -> None:
         Verification.status == "pending",
     ).update({"status": "expired"})
 
-    code = f"{random.randint(100000, 999999)}"
+    code = f"{secrets.randbelow(900000) + 100000}"
     verification = Verification(
         user_id=user.id,
         type=OTP_TYPE,
@@ -191,7 +226,11 @@ def _verify_otp(db: Session, user: User, code: str) -> None:
 
 
 @router.post("/register", response_model=RegisterPendingResponse)
-def register(user_data: UserCreate, db: Session = Depends(get_db)):
+def register(
+    user_data: UserCreate,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "register"),
+):
     """
     Crée le compte (non vérifié) et envoie un code à 6 chiffres par email.
     Les tokens JWT ne sont délivrés qu'après POST /verify-email.
@@ -223,6 +262,8 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             existing.specialite = user_data.specialite
             db.commit()
             db.refresh(existing)
+            if not email_verification_required():
+                return _register_without_otp(db, existing)
             _create_and_send_otp(db, existing)
             return RegisterPendingResponse(
                 email=existing.email,
@@ -259,6 +300,9 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(new_user)
 
+        if not email_verification_required():
+            return _register_without_otp(db, new_user)
+
         _create_and_send_otp(db, new_user)
 
         return RegisterPendingResponse(
@@ -268,15 +312,21 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     except HTTPException:
         raise
     except Exception as exc:
-        print("Register error:", repr(exc))
+        # Ne jamais renvoyer le détail technique au client (fuite d'information) :
+        # on journalise côté serveur et on renvoie un message générique.
+        logger.exception("Erreur inattendue à l'inscription: %r", exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
+            detail="Une erreur interne est survenue. Réessayez plus tard.",
         )
 
 
 @router.post("/verify-email", response_model=TokenResponse)
-def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
+def verify_email(
+    payload: VerifyEmailRequest,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "verify_email"),
+):
     """Valide le code OTP et connecte l'utilisateur."""
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
@@ -293,7 +343,11 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/resend-code", response_model=RegisterPendingResponse)
-def resend_code(payload: ResendCodeRequest, db: Session = Depends(get_db)):
+def resend_code(
+    payload: ResendCodeRequest,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(3, 300, "resend_code"),
+):
     """Renvoie un code OTP pour un compte non vérifié."""
     email = payload.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
@@ -316,7 +370,11 @@ def resend_code(payload: ResendCodeRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login")
-def login(user_data: UserLogin, db: Session = Depends(get_db)):
+def login(
+    user_data: UserLogin,
+    db: Session = Depends(get_db),
+    _rl: None = rate_limiter(10, 60, "login"),
+):
     email = user_data.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     if not user:
@@ -332,6 +390,11 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Ce compte a été désactivé",
         )
+
+    if not getattr(user, "email_verified", False) and not email_verification_required():
+        user.email_verified = True
+        db.commit()
+        db.refresh(user)
 
     if not getattr(user, "email_verified", False):
         _create_and_send_otp(db, user)

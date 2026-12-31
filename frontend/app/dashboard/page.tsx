@@ -37,11 +37,9 @@ export default function UserDashboard() {
                 <div className={`w-10 h-10 rounded-xl bg-${s.color}-50 flex items-center justify-center`}>
                   <Icon className={`text-${s.color}-600`} size={20} />
                 </div>
-                <div>
-                  <p className="text-2xl font-black text-gray-900">{s.value}</p>
-                  <p className="text-sm text-gray-500 font-semibold">{s.label}</p>
-                </div>
+                <p className="text-2xl font-black text-gray-900">{s.value}</p>
               </div>
+              <p className="text-sm text-gray-500 font-semibold mt-2">{s.label}</p>
             </div>
           );
         })}

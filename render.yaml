@@ -1,0 +1,36 @@
+# Blueprint Render : backend FastAPI de Nio-Far (offre gratuite)
+# Render → New → Blueprint → choisir ce dépôt et la branche.
+services:
+  - type: web
+    name: nio-far-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: python init_db.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false   # URL "Session pooler" de Supabase (voir DEPLOIEMENT.md)
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "60"
+      - key: FRONTEND_ORIGINS
+        sync: false   # ex : https://nio-far.vercel.app
+      - key: EMAIL_VERIFICATION_REQUIRED
+        value: "false"
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

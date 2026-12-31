@@ -80,9 +80,22 @@ def initial_post_statut(user: User) -> PostStatut:
     return PostStatut.approuve if auto_approve_post(user) else PostStatut.en_attente
 
 
-def get_default_forum_id(db) -> int:
+def get_default_forum_id(db, fallback_user: User | None = None) -> int:
+    """Forum par défaut ; le crée (« Forum général ») si la base n'en a aucun."""
     from models import Forum
     forum = db.query(Forum).filter(Forum.est_actif == True).order_by(Forum.id.asc()).first()
-    if not forum:
+    if forum:
+        return forum.id
+
+    createur = db.query(User).filter(User.role == UserRole.admin).order_by(User.id.asc()).first() or fallback_user
+    if not createur:
         raise ValueError("Aucun forum disponible")
+    forum = Forum(
+        titre="Forum général",
+        description="Espace de discussion communautaire",
+        createur_id=createur.id,
+    )
+    db.add(forum)
+    db.commit()
+    db.refresh(forum)
     return forum.id

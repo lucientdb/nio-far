@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, select
 
 from database import get_db
 from models import (
@@ -11,17 +11,25 @@ from models import (
 router = APIRouter()
 
 
+def _count(model, flag):
+    return select(func.count(model.id)).where(flag == True).scalar_subquery()
+
+
 @router.get("/public")
 def public_stats(db: Session = Depends(get_db)):
-    return {
-        "users_count": db.query(func.count(User.id)).filter(User.est_actif == True).scalar() or 0,
-        "posts_count": db.query(func.count(Post.id)).filter(Post.est_publie == True).scalar() or 0,
-        "jobs_count": db.query(func.count(Job.id)).filter(Job.est_actif == True).scalar() or 0,
-        "temoignages_count": db.query(func.count(Temoignage.id)).filter(Temoignage.est_publie == True).scalar() or 0,
-        "experts_count": db.query(func.count(Expert.id)).filter(Expert.est_actif == True).scalar() or 0,
-        "podcasts_count": db.query(func.count(Podcast.id)).filter(Podcast.est_publie == True).scalar() or 0,
-        "forums_count": db.query(func.count(Forum.id)).filter(Forum.est_actif == True).scalar() or 0,
-        "ressources_count": db.query(func.count(Ressource.id)).filter(Ressource.est_actif == True).scalar() or 0,
-        "services_count": db.query(func.count(AnnuaireService.id)).filter(AnnuaireService.est_actif == True).scalar() or 0,
-        "photos_count": db.query(func.count(Photo.id)).filter(Photo.est_publie == True).scalar() or 0,
-    }
+    """Tous les compteurs en une seule requête SQL (un seul aller-retour vers la base)."""
+    row = db.execute(
+        select(
+            _count(User, User.est_actif).label("users_count"),
+            _count(Post, Post.est_publie).label("posts_count"),
+            _count(Job, Job.est_actif).label("jobs_count"),
+            _count(Temoignage, Temoignage.est_publie).label("temoignages_count"),
+            _count(Expert, Expert.est_actif).label("experts_count"),
+            _count(Podcast, Podcast.est_publie).label("podcasts_count"),
+            _count(Forum, Forum.est_actif).label("forums_count"),
+            _count(Ressource, Ressource.est_actif).label("ressources_count"),
+            _count(AnnuaireService, AnnuaireService.est_actif).label("services_count"),
+            _count(Photo, Photo.est_publie).label("photos_count"),
+        )
+    ).one()
+    return {k: v or 0 for k, v in row._mapping.items()}

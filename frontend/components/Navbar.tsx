@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Home, MessageCircle, Mic, Briefcase, BookOpen,
   ShieldCheck, User, LogOut, ChevronDown, Heart, Menu, X, Bell, MessageSquare
@@ -21,6 +21,10 @@ const links = [
 import { getDashboardPath, ROLE_LABELS, type UserInfo } from "@/lib/auth";
 
 export default function Navbar() {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
   const [user, setUser] = useState<UserInfo | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -96,18 +100,23 @@ export default function Navbar() {
     window.addEventListener("auth-change", loadUser);
     window.addEventListener("storage", loadUser);
 
-    // Polling toutes les 30s pour notifications + messages non lus
-    const interval = setInterval(() => {
-      if (localStorage.getItem("token")) {
+    // Rafraîchit notifications + messages non lus toutes les 60 s, seulement si
+    // l'onglet est visible (évite des milliers de requêtes inutiles quand beaucoup
+    // de personnes gardent le site ouvert en arrière-plan)
+    const refresh = () => {
+      if (document.visibilityState === "visible" && localStorage.getItem("token")) {
         loadNotifications();
         loadUnreadMessages();
       }
-    }, 30000);
+    };
+    const interval = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
       window.removeEventListener("auth-change", loadUser);
       window.removeEventListener("storage", loadUser);
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
@@ -243,6 +252,14 @@ export default function Navbar() {
               </div>
             </div>
           )}
+          {!user && (
+            <Link
+              href="/connexion"
+              className="whitespace-nowrap shrink-0 text-sm text-white px-3 py-2 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors"
+            >
+              Se connecter
+            </Link>
+          )}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
@@ -256,11 +273,17 @@ export default function Navbar() {
         <nav className="hidden md:flex items-center gap-1">
           {links.map((l) => {
             const Icon = l.icon;
+            const active = isActive(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className="flex items-center gap-2 text-base text-gray-800 px-4 py-2.5 rounded-lg hover:bg-emerald-100 hover:text-emerald-900 transition-all font-semibold"
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-2 text-base px-4 py-2.5 rounded-lg transition-all font-semibold ${
+                  active
+                    ? "bg-emerald-100 text-emerald-900 ring-2 ring-emerald-600"
+                    : "text-gray-800 hover:bg-emerald-100 hover:text-emerald-900"
+                }`}
               >
                 <Icon className="h-5 w-5" />
                 {l.label}
@@ -457,7 +480,7 @@ export default function Navbar() {
             /* ===== UTILISATEUR NON CONNECTÉ ===== */
             <Link
               href="/connexion"
-              className="text-base text-white px-5 py-2.5 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors shadow-md hover:shadow-lg"
+              className="whitespace-nowrap shrink-0 text-base text-white px-5 py-2.5 bg-emerald-700 rounded-lg hover:bg-emerald-800 font-bold transition-colors shadow-md hover:shadow-lg"
             >
               Se connecter
             </Link>
@@ -471,12 +494,18 @@ export default function Navbar() {
           <nav className="flex flex-col px-4 py-3 gap-1">
             {links.map((l) => {
               const Icon = l.icon;
+              const active = isActive(l.href);
               return (
                 <Link
                   key={l.href}
                   href={l.href}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-3 text-base text-gray-800 px-3 py-2 rounded-md hover:bg-emerald-50 transition-colors font-semibold"
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 text-base px-3 py-2 rounded-md transition-colors font-semibold ${
+                    active
+                      ? "bg-emerald-100 text-emerald-900 ring-2 ring-emerald-600"
+                      : "text-gray-800 hover:bg-emerald-50"
+                  }`}
                 >
                   <Icon className="h-5 w-5" />
                   {l.label}
@@ -484,7 +513,7 @@ export default function Navbar() {
               );
             })}
 
-            <div className="mt-2 pt-2 border-t border-gray-100">
+            <div className={user ? "mt-2 pt-2 border-t border-gray-100" : "hidden"}>
               {user ? (
                 <div className="flex flex-col gap-1">
                   <Link
@@ -527,15 +556,7 @@ export default function Navbar() {
                     Se déconnecter
                   </button>
                 </div>
-              ) : (
-                <Link
-                  href="/connexion"
-                  onClick={() => setMobileOpen(false)}
-                  className="block text-center text-white px-4 py-2 bg-emerald-700 rounded-md font-bold"
-                >
-                  Se connecter
-                </Link>
-              )}
+              ) : null /* « Se connecter » est déjà dans l'en-tête mobile */}
             </div>
           </nav>
         </div>

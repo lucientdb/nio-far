@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{alembic/**,FIXES.md,create_admin.py,init_db.py,.env.example}"
+    }
+  }
+}

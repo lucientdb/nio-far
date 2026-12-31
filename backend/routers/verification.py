@@ -7,7 +7,6 @@ Voir /personna.md pour activer Persona après signature du partenariat.
 import os
 import hmac
 import hashlib
-import random
 import secrets
 import logging
 from datetime import datetime, timedelta
@@ -158,7 +157,7 @@ def send_email_otp(
         Verification.status == "pending",
     ).update({"status": "expired"})
 
-    code = f"{random.randint(100000, 999999)}"
+    code = f"{secrets.randbelow(900000) + 100000}"
     expires_at = datetime.utcnow() + timedelta(minutes=10)
 
     verification = Verification(
