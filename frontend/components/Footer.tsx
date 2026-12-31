@@ -25,7 +25,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div>
+          <div id="contact" className="scroll-mt-28">
             <h3 className="text-lg font-bold text-gray-900 mb-5">Contact</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-5">
               Un besoin ? Une question ? Nous sommes là pour vous aider.

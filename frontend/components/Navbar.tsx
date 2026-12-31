@@ -165,12 +165,12 @@ export default function Navbar() {
     <header className="relative border-b-2 border-emerald-700 bg-white sticky top-0 z-50 shadow-md">
       <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 group md:min-w-[200px]">
+        <Link href="/" className="flex items-center gap-2 group">
           <img src="/logo.png" alt="Nio Far" className="md:h-[60px] h-10 w-auto max-w-[180px] object-contain" />
         </Link>
 
         {/* Mobile icons & hamburger button */}
-        <div className="md:hidden flex items-center gap-1 ml-2">
+        <div className="xl:hidden flex items-center gap-1 ml-2">
           {user && (
             <div className="flex items-center">
               <Link
@@ -270,7 +270,7 @@ export default function Navbar() {
         </div>
 
         {/* Liens desktop */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden xl:flex items-center gap-1">
           {links.map((l) => {
             const Icon = l.icon;
             const active = isActive(l.href);
@@ -293,7 +293,7 @@ export default function Navbar() {
         </nav>
 
         {/* Actions — conditionnelles selon l'auth */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden xl:flex items-center gap-2">
           {user ? (
             /* ===== UTILISATEUR CONNECTÉ ===== */
             <>
@@ -467,7 +467,7 @@ export default function Navbar() {
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                      className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
                     >
                       <LogOut size={16} />
                       Se déconnecter
@@ -490,7 +490,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div ref={mobileRef} className="md:hidden bg-white border-t border-gray-100 shadow-md">
+        <div ref={mobileRef} className="xl:hidden bg-white border-t border-gray-100 shadow-md">
           <nav className="flex flex-col px-4 py-3 gap-1">
             {links.map((l) => {
               const Icon = l.icon;

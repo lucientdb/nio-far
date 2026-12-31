@@ -63,7 +63,6 @@ export default function InscriptionPage() {
   const [profil, setProfil] = useState<Profil>("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [stats, setStats] = useState<any>(null);
   const router = useRouter();
 
   // Auto-avancer à l'étape 2 quand un profil est sélectionné
@@ -78,13 +77,6 @@ export default function InscriptionPage() {
       return () => clearTimeout(timer);
     }
   }, [profil, etape]);
-
-  useEffect(() => {
-    fetch(`${getApiBaseUrl()}/api/stats/public`)
-      .then(res => res.json())
-      .then(data => setStats(data))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const token = getToken();
@@ -293,12 +285,11 @@ export default function InscriptionPage() {
           </p>
           <div className="flex flex-col gap-4">
             {[
-              `Accès à ${stats ? stats.jobs_count : "de nombreuses"} offres d'emploi adaptées`,
-              "Forum communautaire actif",
-              `Annuaire de ${stats ? stats.experts_count : "plusieurs"} experts certifiés`,
+              "Offres d'emploi adaptées",
+              "Forum communautaire",
+              "Annuaire d'experts",
               "Ressources juridiques et sociales",
               "Témoignages et podcasts",
-              "Alertes emploi personnalisées",
             ].map((a, i) => (
               <div key={i} className="flex items-center gap-3">
                 <CheckCircle size={18} className="text-emerald-400 flex-shrink-0" />
