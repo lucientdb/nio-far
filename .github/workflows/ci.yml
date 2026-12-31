@@ -57,7 +57,9 @@ jobs:
 
   e2e:
     name: End-to-end — Playwright
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) n'est pas supporté par Playwright --with-deps ;
+    # on épingle la 24.04 pour l'installation des dépendances système du navigateur.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
