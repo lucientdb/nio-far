@@ -19,9 +19,15 @@ const LABELS: Record<StructureCategorie, string> = {
   ong: "ONG",
 };
 
-export default function StructuresUtiles() {
+const normaliser = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** `dejaAffichees` : structures déjà présentes dans l'annuaire de la page, à ne pas répéter ici. */
+export default function StructuresUtiles({ dejaAffichees = [] }: { dejaAffichees?: { nom: string }[] }) {
   const [filtre, setFiltre] = useState<StructureCategorie | "toutes">("toutes");
-  const liste = STRUCTURES.filter((s) => filtre === "toutes" || s.categorie === filtre);
+  const connues = new Set(dejaAffichees.map((s) => normaliser(s.nom)));
+  const structures = STRUCTURES.filter((s) => !connues.has(normaliser(s.nom)));
+  const liste = structures.filter((s) => filtre === "toutes" || s.categorie === filtre);
 
   return (
     <section id="structures" aria-labelledby="structures-titre" className="mt-12 first:mt-0">

@@ -6,7 +6,7 @@ import { getDashboardPath, getToken, getStoredUser } from "@/lib/auth";
 import { getApiBaseUrl } from "@/lib/config";
 import {
   Mail, Lock, Eye, EyeOff, ArrowRight,
-  CheckCircle, AlertCircle,
+  AlertCircle,
 } from "lucide-react";
 
 const API = getApiBaseUrl();
@@ -24,18 +24,10 @@ export default function ConnexionPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [stats, setStats] = useState<{ jobs_count?: number; experts_count?: number } | null>(null);
   const [needsOtp, setNeedsOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const router = useRouter();
-
-  useEffect(() => {
-    fetch(`${API}/api/stats/public`)
-      .then((res) => res.json())
-      .then((data) => setStats(data))
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const token = getToken();
@@ -162,19 +154,9 @@ export default function ConnexionPage() {
             Bon retour parmi nous
           </h2>
 
-          <div className="flex flex-col gap-4">
-            {[
-              "Forum communautaire actif",
-              `${stats ? stats.jobs_count : "Plusieurs"} offres d'emploi adaptées`,
-              `Annuaire de ${stats ? stats.experts_count : "nombreux"} experts`,
-              "Ressources juridiques et sociales",
-            ].map((a, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <CheckCircle size={18} className="text-emerald-400" />
-                <span className="text-gray-300 font-semibold">{a}</span>
-              </div>
-            ))}
-          </div>
+          <p className="text-base font-semibold text-gray-300 leading-relaxed">
+            Retrouvez vos publications, vos messages et vos notifications.
+          </p>
         </div>
       </div>
 

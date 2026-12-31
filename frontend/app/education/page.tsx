@@ -2,14 +2,13 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
-  BookOpen, Search, ChevronRight, ArrowRight,
+  BookOpen, Search, ArrowRight,
   GraduationCap, Scale, Accessibility, BarChart3,
-  School, Star, MapPin, Mail, Phone, CheckCircle,
-  Filter, X, ExternalLink, Clock, Users
+  School, MapPin, Mail, Phone, CheckCircle,
+  Filter, X, ExternalLink, Clock
 } from "lucide-react";
 import { getRessources, type Ressource as ApiRessource } from "@/services/ressources";
 import { getExperts, type Expert as ApiExpert } from "@/services/experts";
-import { getPublicStats, type PublicStats } from "@/services/stats";
 import { useClickOutside } from "@/hooks/useClickOutside";
 
 // ---- Types ----
@@ -34,13 +33,10 @@ type Expert = {
   ville: string;
   disponible: boolean;
   enLigne: boolean;
-  note: number;
-  consultations: number;
   avatarBg: string;
   tags: string[];
   email: string;
   telephone?: string;
-  verifie: boolean;
 };
 
 // ---- Données ----
@@ -71,10 +67,6 @@ const AVATAR_BGS = [
   "bg-rose-100 text-rose-800",
   "bg-green-100 text-green-800",
 ];
-
-function formatNum(n: number) {
-  return n.toLocaleString("fr-FR");
-}
 
 function getInitiales(nom: string): string {
   const skip = new Set(["dr", "dr.", "maître", "prof.", "prof", "sœur", "soeur", "mr", "mme"]);
@@ -118,13 +110,10 @@ function expertToDisplay(e: ApiExpert, index: number): Expert {
     ville: e.ville?.trim() || "Sénégal",
     disponible: e.est_actif,
     enLigne: false,
-    note: 0,
-    consultations: 0,
     avatarBg: AVATAR_BGS[index % AVATAR_BGS.length],
     tags: getTagsFromSpecialite(e.specialite),
     email: e.email || "",
     telephone: e.telephone,
-    verifie: true,
   };
 }
 
@@ -174,14 +163,7 @@ function RessourceCard({ r }: { r: Ressource }) {
             >
               Accéder <ExternalLink size={14} />
             </a>
-          ) : (
-            <button
-              aria-label={`Lire la ressource : ${r.titre}`}
-              className="flex items-center gap-1.5 text-sm font-black text-gray-900 hover:text-emerald-700 transition-colors"
-            >
-              Lire <ChevronRight size={14} />
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </article>
@@ -212,9 +194,6 @@ function ExpertCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-black text-gray-900">{expert.nom}</span>
-            {expert.verifie && (
-              <CheckCircle size={15} className="text-emerald-600 flex-shrink-0" />
-            )}
           </div>
           <p className="text-sm font-semibold text-gray-500 mt-0.5">{expert.specialite}</p>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
@@ -227,19 +206,6 @@ function ExpertCard({
               </span>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Note + consultations */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-1.5">
-          <Star size={15} className="text-amber-500 fill-amber-500" />
-          <span className="text-sm font-black text-gray-900">{expert.note}</span>
-          <span className="text-sm font-semibold text-gray-400">/ 5</span>
-        </div>
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-gray-400">
-          <Users size={13} />
-          {expert.consultations} consultations
         </div>
       </div>
 
@@ -287,7 +253,6 @@ function ModalContact({
 }) {
   const [message, setMessage] = useState("");
   const [sujet, setSujet] = useState("");
-  const [envoye, setEnvoye] = useState(false);
   
   const handleClose = useCallback(() => {
     onClose();
@@ -295,11 +260,9 @@ function ModalContact({
   
   const modalRef = useClickOutside<HTMLDivElement>(handleClose);
 
-  const handleEnvoi = async () => {
-    if (!message.trim() || !sujet.trim()) return;
-    await new Promise(r => setTimeout(r, 800));
-    setEnvoye(true);
-  };
+  // Ouvre la messagerie de la personne avec le message déjà rédigé.
+  const mailto = `mailto:${expert.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(message)}`;
+  const pret = Boolean(message.trim() && sujet.trim());
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -325,25 +288,6 @@ function ModalContact({
         </div>
 
         <div className="px-7 py-6">
-          {envoye ? (
-            <div className="flex flex-col items-center text-center gap-5 py-6">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center">
-                <CheckCircle size={32} className="text-emerald-600" />
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-gray-900 mb-2">Message envoyé !</h3>
-                <p className="text-base font-semibold text-gray-500 leading-relaxed">
-                  {expert.nom} vous répondra dans les 24-48h sur votre adresse email.
-                </p>
-              </div>
-              <button
-                onClick={onClose}
-                className="w-full bg-gray-900 text-white font-black text-base py-3.5 rounded-xl hover:bg-gray-700 transition-colors"
-              >
-                Fermer
-              </button>
-            </div>
-          ) : (
             <div className="flex flex-col gap-5">
 
               {/* Coordonnées */}
@@ -351,10 +295,12 @@ function ModalContact({
                 <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-1">
                   Coordonnées directes
                 </p>
-                <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                  <Mail size={14} className="text-gray-400" />
-                  {expert.email}
-                </div>
+                {expert.email && (
+                  <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    <Mail size={14} className="text-gray-400" />
+                    {expert.email}
+                  </div>
+                )}
                 {expert.telephone && (
                   <div className="flex items-center gap-2 text-sm font-semibold text-gray-700">
                     <Phone size={14} className="text-gray-400" />
@@ -363,6 +309,7 @@ function ModalContact({
                 )}
               </div>
 
+              {expert.email ? (<>
               {/* Formulaire */}
               <div>
                 <label className="text-sm font-black text-gray-700 block mb-2">
@@ -394,16 +341,25 @@ function ModalContact({
                 >
                   Annuler
                 </button>
-                <button
-                  onClick={handleEnvoi}
-                  disabled={!message.trim() || !sujet.trim()}
-                  className="flex-1 bg-gray-900 text-white font-black text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                <a
+                  href={pret ? mailto : undefined}
+                  aria-disabled={!pret}
+                  className={`flex-1 bg-gray-900 text-white font-black text-base py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 ${
+                    pret ? "hover:bg-gray-700" : "opacity-40 cursor-not-allowed"
+                  }`}
                 >
-                  <Mail size={16} /> Envoyer
-                </button>
+                  <Mail size={16} aria-hidden="true" /> Écrire l&apos;e-mail
+                </a>
               </div>
+              <p className="text-sm font-semibold text-gray-500">
+                Votre messagerie s&apos;ouvre avec le message prêt à envoyer.
+              </p>
+              </>) : (
+                <p className="text-base font-semibold text-gray-600">
+                  Cet expert n&apos;a pas indiqué d&apos;adresse e-mail.
+                </p>
+              )}
             </div>
-          )}
         </div>
       </div>
     </div>
@@ -421,17 +377,8 @@ export default function EducationPage() {
 
   const [ressources, setRessources] = useState<Ressource[]>([]);
   const [experts, setExperts] = useState<Expert[]>([]);
-  const [publicStats, setPublicStats] = useState<PublicStats | null>(null);
-  const [loadingStats, setLoadingStats] = useState(true);
   const [loadingRessources, setLoadingRessources] = useState(true);
   const [loadingExperts, setLoadingExperts] = useState(true);
-
-  useEffect(() => {
-    getPublicStats()
-      .then(setPublicStats)
-      .catch(() => setPublicStats(null))
-      .finally(() => setLoadingStats(false));
-  }, []);
 
   useEffect(() => {
     setLoadingRessources(true);
@@ -476,33 +423,6 @@ export default function EducationPage() {
     [experts, disponiblesOnly, villeExperte, recherche]
   );
 
-  const headerStats = [
-    {
-      n: loadingStats ? "…" : formatNum(publicStats?.ressources_count ?? 0),
-      l: "Guides disponibles",
-      icon: BookOpen,
-      color: "text-emerald-600",
-    },
-    {
-      n: loadingStats ? "…" : formatNum(publicStats?.experts_count ?? 0),
-      l: "Experts référencés",
-      icon: GraduationCap,
-      color: "text-emerald-600",
-    },
-    {
-      n: loadingExperts ? "…" : formatNum(experts.filter(e => e.disponible).length),
-      l: "Experts disponibles",
-      icon: CheckCircle,
-      color: "text-emerald-600",
-    },
-    {
-      n: loadingStats ? "…" : formatNum(publicStats?.forums_count ?? 0),
-      l: "Forums actifs",
-      icon: Star,
-      color: "text-amber-600",
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-gray-50">
 
@@ -513,25 +433,13 @@ export default function EducationPage() {
             Éducation & Experts
           </p>
           <h1 className="text-4xl font-black text-gray-900 mb-3">
-            Ressources & Annuaire
+            Guides et experts
           </h1>
           <p className="text-lg font-semibold text-gray-600 max-w-xl leading-relaxed mb-8">
-            Guides pratiques, ressources juridiques et spécialistes disponibles
-            pour vous accompagner au Sénégal.
+            Apprenez avec des guides pratiques et échangez avec des spécialistes.
+            Pour une aide sur place, voir la page{" "}
+            <Link href="/services" className="text-emerald-700 underline hover:text-emerald-900">Services & droits</Link>.
           </p>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {headerStats.map(s => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <s.icon size={22} className={s.color} />
-                  <div className="text-xl font-black text-gray-900">{s.n}</div>
-                </div>
-                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
-              </div>
-            ))}
-          </div>
 
           {/* Onglets */}
           <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
@@ -693,9 +601,9 @@ export default function EducationPage() {
                   Proposez un guide, un article ou un document utile à la communauté.
                 </p>
               </div>
-              <Link href="/contact" className="flex items-center gap-2 bg-gray-900 text-white font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-700 transition-all flex-shrink-0">
+              <a href="#contact" className="flex items-center gap-2 bg-gray-900 text-white font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-700 transition-all flex-shrink-0">
                 Proposer <ArrowRight size={18} />
-              </Link>
+              </a>
             </div>
           </>
         )}
@@ -743,9 +651,9 @@ export default function EducationPage() {
                   Rejoignez l'annuaire et proposez vos services à notre communauté.
                 </p>
               </div>
-              <button className="flex items-center gap-2 bg-white text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-100 transition-all flex-shrink-0">
-                Rejoindre l'annuaire <ArrowRight size={18} />
-              </button>
+              <a href="#contact" className="flex items-center gap-2 bg-white text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-100 transition-all flex-shrink-0">
+                Rejoindre l&apos;annuaire <ArrowRight size={18} />
+              </a>
             </div>
           </>
         )}
