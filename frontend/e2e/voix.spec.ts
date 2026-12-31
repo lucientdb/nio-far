@@ -122,6 +122,15 @@ test.describe("Assistant vocal", () => {
     await expect(page.locator("#main-content input").first()).toHaveValue("comptable");
   });
 
+  test("cherche dans tout le site quand la page n'a pas de recherche", async ({ page }) => {
+    await simulerVoix(page);
+    await page.goto("/conditions", { waitUntil: "networkidle" });
+    await ouvrirMicro(page);
+    await parler(page, "cherche transport");
+    await expect(page).toHaveURL(/\/recherche\?q=transport$/);
+    await expect(page.getByRole("searchbox", { name: "Mots recherchés" })).toHaveValue("transport");
+  });
+
   test("rouvre le micro après une commande en écoute continue", async ({ page }) => {
     await simulerVoix(page);
     await page.goto("/", { waitUntil: "networkidle" });
