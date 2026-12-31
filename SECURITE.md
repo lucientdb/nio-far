@@ -88,8 +88,9 @@ Intégration continue : `.github/workflows/ci.yml` rejoue tests + audit + bandit
 
 ## Version hors ligne et données gardées sur l'appareil
 
-`frontend/public/sw.js` n'enregistre que ce qui figure dans ses deux listes : `PAGES` (pages publiques)
-et `DONNEES` (lectures publiques, champ par champ). Messages, profil, tableaux de bord, candidatures et CV,
+`frontend/public/sw.js` n'enregistre que ce qui figure dans ses listes : `PAGES` et `FICHES` (pages publiques)
+ainsi que `DONNEES` et `COLLECTIONS` (lectures publiques, champ par champ). L'agenda et les articles sont lus sans session,
+pour qu'un contenu en attente de validation, visible par son auteur ou un administrateur, ne reste pas sur l'appareil. Messages, profil, tableaux de bord, candidatures et CV,
 forum, témoignages et notifications ne sont jamais gardés, et aucun envoi n'est mis en attente sur l'appareil
 (téléphones partagés, cybercafés). Ne jamais ajouter une route personnelle à ces listes.
 `frontend/e2e/hors-ligne.spec.ts` contrôle le contenu réel des caches après la visite des pages privées.

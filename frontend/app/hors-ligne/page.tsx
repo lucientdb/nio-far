@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookOpen, Briefcase, ShieldCheck, WifiOff } from "lucide-react";
+import { BookOpen, Briefcase, CalendarDays, Newspaper, ShieldCheck, WifiOff } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Hors ligne — Nio Far",
@@ -10,6 +10,8 @@ const PAGES_DISPONIBLES = [
   { href: "/services", label: "Services et structures utiles", icon: ShieldCheck },
   { href: "/education", label: "Formations et ressources", icon: BookOpen },
   { href: "/emploi", label: "Offres d'emploi", icon: Briefcase },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays },
+  { href: "/articles", label: "Articles", icon: Newspaper },
 ];
 
 export default function HorsLignePage() {

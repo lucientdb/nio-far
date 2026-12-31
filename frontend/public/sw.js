@@ -3,15 +3,16 @@
  *
  * RÈGLE DE CONFIDENTIALITÉ : beaucoup de personnes partagent un téléphone ou un poste
  * de cybercafé. On ne garde sur l'appareil QUE les pages et les données publiques
- * listées ci-dessous (PAGES et DONNEES). Tout le reste passe par le réseau sans être
+ * listées ci-dessous (PAGES, FICHES, DONNEES et COLLECTIONS). Tout le reste passe par le réseau sans être
  * enregistré : messages, profil, tableaux de bord, candidatures et CV, forum,
  * témoignages, notifications. Aucun envoi n'est mis en attente sur l'appareil.
  *
  * Pour rendre une nouvelle page publique disponible hors ligne : l'ajouter à PAGES.
  * Pour une nouvelle lecture publique : l'ajouter à DONNEES avec la liste des champs à garder.
+ * Pour une liste filtrée par le serveur, avec une page par élément : COLLECTIONS et FICHES.
  * Si ces listes changent, augmenter VERSION : l'ancien contenu est alors effacé.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const PREFIXE = "niofar-";
 const CACHE_PAGES = `${PREFIXE}pages-${VERSION}`;
 const CACHE_FICHIERS = `${PREFIXE}fichiers-${VERSION}`;
@@ -25,10 +26,20 @@ const PAGES = [
   "/services",
   "/education",
   "/emploi",
+  "/agenda",
+  "/articles",
   "/confidentialite",
   "/conditions",
 ];
 const IMAGES = ["/logo.png"];
+
+/**
+ * Pages d'un seul élément (/agenda/12). Elles ne diffèrent que par leur numéro : on garde un seul
+ * modèle par rubrique, demandé avec un numéro fictif que l'on remplace au moment de l'afficher.
+ */
+const NUMERO_MODELE = "987654321";
+const FICHES = { "/agenda": "/api/evenements", "/articles": "/api/articles" };
+const MODELES = Object.keys(FICHES).map((rubrique) => `${rubrique}/${NUMERO_MODELE}`);
 
 /** Lectures publiques gardées, avec les seuls champs enregistrés sur l'appareil. */
 const DONNEES = {
@@ -44,6 +55,35 @@ const DONNEES = {
     "users_count", "posts_count", "jobs_count", "temoignages_count", "experts_count", "podcasts_count",
     "forums_count", "ressources_count", "services_count", "photos_count", "evenements_count", "articles_count",
   ],
+};
+
+/**
+ * Listes que le serveur filtre et pagine. On en garde les éléments publiés, et on répond
+ * hors ligne aux mêmes demandes (liste filtrée, villes, fiche) à partir de cette copie.
+ * Elles sont toujours demandées sans session : un auteur ou un administrateur reçoit aussi
+ * des contenus non publiés, qui ne doivent pas rester sur l'appareil.
+ */
+const COLLECTIONS = {
+  "/api/evenements": {
+    champs: [
+      "id", "titre", "description", "categorie", "debut", "fin", "lieu", "ville", "en_ligne", "gratuit",
+      "organisateur", "lien", "accessibilite", "statut", "auteur", "cree_le",
+    ],
+    charger: async () => (await lireJson("/api/evenements/?periode=a_venir&limit=50")).items,
+    repondre: repondreEvenements,
+  },
+  "/api/articles": {
+    // Sans image_url : les images ne sont pas gardées
+    champs: ["id", "titre", "resume", "contenu", "categorie", "statut", "publie_le", "auteur", "cree_le"],
+    charger: async () => {
+      const articles = [];
+      for (const { id } of (await lireJson("/api/articles/?limit=12")).items) {
+        articles.push(await lireJson(`/api/articles/${id}`)); // la liste ne contient pas le texte
+      }
+      return articles;
+    },
+    repondre: repondreArticles,
+  },
 };
 
 const EN_TETE_DATE = "x-niofar-enregistre";
@@ -109,12 +149,34 @@ async function garderDonnees(chemin, reponse) {
   const contenu = await reponse.json();
   const reduit = Array.isArray(contenu) ? contenu.map((e) => reduire(e, champs)) : reduire(contenu, champs);
   const cache = await caches.open(CACHE_DONNEES);
-  await cache.put(
-    chemin,
-    new Response(JSON.stringify(reduit), {
-      headers: { "Content-Type": "application/json", [EN_TETE_DATE]: new Date().toISOString() },
-    })
-  );
+  await cache.put(chemin, reponseJson(reduit, new Date().toISOString()));
+}
+
+const reponseJson = (contenu, date) =>
+  new Response(JSON.stringify(contenu), { headers: { "Content-Type": "application/json", [EN_TETE_DATE]: date } });
+
+async function lireJson(adresse) {
+  const reponse = await fetch(adresse, { credentials: "omit" });
+  if (!reponse.ok) throw new Error(`Lecture impossible : ${adresse}`);
+  return reponse.json();
+}
+
+const chargements = new Map();
+
+/** Enregistre une collection si la copie manque ou a plus d'une demi-journée. */
+function garderCollection(chemin) {
+  if (!chargements.has(chemin)) {
+    const chargement = (async () => {
+      const copie = await donneesGardees(chemin);
+      if (copie && Date.now() - Date.parse(copie.headers.get(EN_TETE_DATE)) < INTERVALLE_SYNCHRO) return;
+      const { champs, charger } = COLLECTIONS[chemin];
+      const elements = (await charger()).filter((e) => e.statut === "publie").map((e) => reduire(e, champs));
+      const cache = await caches.open(CACHE_DONNEES);
+      await cache.put(chemin, reponseJson(elements, new Date().toISOString()));
+    })().finally(() => chargements.delete(chemin));
+    chargements.set(chemin, chargement);
+  }
+  return chargements.get(chemin);
 }
 
 async function donneesGardees(chemin) {
@@ -159,7 +221,10 @@ async function synchroniser() {
   for (const chemin of Object.keys(DONNEES)) {
     await garderDonnees(chemin, await fetch(chemin, { credentials: "omit" }));
   }
-  for (const chemin of PAGES) {
+  for (const chemin of Object.keys(COLLECTIONS)) {
+    await garderCollection(chemin).catch(() => {}); // réessayé à la prochaine lecture
+  }
+  for (const chemin of [...PAGES, ...MODELES]) {
     await garderPage(chemin, await fetch(chemin, { credentials: "omit", cache: "no-cache" }));
   }
   await garderFichiers(IMAGES.map((i) => self.location.origin + i));
@@ -192,6 +257,75 @@ function repondreEtGarder(event, chemin, copiePromise, garder, delai) {
   const aGarder = reseau.then((r) => r.clone());
   event.waitUntil(aGarder.then((r) => garder(chemin, r)).catch(() => {}));
   return copiePromise.then((copie) => reseauPuisCopie(reseau, copie, delai));
+}
+
+// ---------- Collections ----------
+
+/** Applique skip et limit comme le serveur. */
+function paginer(elements, filtres, limiteParDefaut) {
+  const debut = Number(filtres.skip ?? 0);
+  return { total: elements.length, items: elements.slice(debut, debut + Number(filtres.limit ?? limiteParDefaut)) };
+}
+
+/** undefined = la copie ne permet pas de répondre ; la page affiche alors son message d'erreur. */
+function repondreEvenements(evenements, suite, filtres) {
+  if (suite === "villes") {
+    return [...new Set(evenements.map((e) => e.ville).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  }
+  const { periode = "a_venir", du, au, categorie, ville, en_ligne, gratuit, accessibilite, skip, limit, ...inconnus } =
+    filtres;
+  // Seuls les événements à venir sont gardés
+  if (suite || Object.keys(inconnus).length || periode === "passes") return undefined;
+  if (au && Date.parse(au) < Date.now()) return undefined;
+  const retenus = evenements.filter(
+    (e) =>
+      (periode !== "a_venir" || Date.parse(e.fin) >= Date.now()) &&
+      (!du || Date.parse(e.fin) >= Date.parse(du)) &&
+      (!au || Date.parse(e.debut) < Date.parse(au)) &&
+      (!categorie || e.categorie === categorie) &&
+      (!ville || e.ville?.toLowerCase() === ville.trim().toLowerCase()) &&
+      (!en_ligne || String(e.en_ligne) === en_ligne) &&
+      (!gratuit || String(e.gratuit) === gratuit) &&
+      (!accessibilite || e.accessibilite.includes(accessibilite))
+  );
+  return paginer(retenus, { skip, limit }, 20);
+}
+
+function repondreArticles(articles, suite, filtres) {
+  const { categorie, exclure, skip, limit, ...inconnus } = filtres;
+  if (suite || Object.keys(inconnus).length) return undefined;
+  const retenus = articles.filter(
+    (a) => (!categorie || a.categorie === categorie) && (!exclure || String(a.id) !== exclure)
+  );
+  return paginer(retenus, { skip, limit }, 12);
+}
+
+/** Réponse tirée de la copie d'une collection, pour la liste (suite vide) ou un élément (suite = numéro). */
+async function copieCollection(chemin, suite, parametres) {
+  const copie = await donneesGardees(chemin);
+  if (!copie) return undefined;
+  const elements = await copie.json();
+  const contenu = /^\d+$/.test(suite)
+    ? elements.find((e) => String(e.id) === suite)
+    : COLLECTIONS[chemin].repondre(elements, suite, Object.fromEntries(parametres));
+  return contenu && reponseJson(contenu, copie.headers.get(EN_TETE_DATE));
+}
+
+/** Page d'un élément gardé, fabriquée à partir du modèle de sa rubrique. */
+async function copieFiche(rubrique, numero) {
+  if (!(await copieCollection(FICHES[rubrique], numero, []))) return undefined;
+  const modele = await (await caches.open(CACHE_PAGES)).match(`${rubrique}/${NUMERO_MODELE}`);
+  if (!modele) return undefined;
+  const entetes = new Headers(modele.headers); // garde la politique de sécurité (CSP) de la page
+  entetes.delete("content-length");
+  entetes.delete("content-encoding");
+  return new Response((await modele.text()).replaceAll(NUMERO_MODELE, numero), { headers: entetes });
+}
+
+/** Sépare « /agenda/12 » en ["/agenda", "12"] si le début figure dans la table. */
+function decouper(chemin, table) {
+  const base = Object.keys(table).find((b) => chemin === b || chemin.startsWith(`${b}/`));
+  return base && [base, chemin.slice(base.length + 1)];
 }
 
 async function pageHorsLigne() {
@@ -236,7 +370,14 @@ self.addEventListener("fetch", (event) => {
   const chemin = sansBarre(url.pathname);
 
   if (request.mode === "navigate") {
-    if (PAGES.includes(chemin)) {
+    const fiche = decouper(chemin, FICHES);
+    if (fiche && /^\d+$/.test(fiche[1])) {
+      event.respondWith(
+        copieFiche(...fiche)
+          .then((copie) => reseauPuisCopie(fetch(request), copie, DELAI_PAGE))
+          .catch(pageHorsLigne)
+      );
+    } else if (PAGES.includes(chemin)) {
       const copie = caches.open(CACHE_PAGES).then((c) => c.match(chemin));
       event.respondWith(
         repondreEtGarder(event, chemin, copie, garderPage, DELAI_PAGE).catch(pageHorsLigne)
@@ -250,6 +391,18 @@ self.addEventListener("fetch", (event) => {
   // Lectures publiques sans filtre : les pages filtrent elles-mêmes la liste complète
   if (Object.hasOwn(DONNEES, chemin) && !url.search) {
     event.respondWith(repondreEtGarder(event, chemin, donneesGardees(chemin), garderDonnees, DELAI_DONNEES));
+    return;
+  }
+
+  const collection = decouper(chemin, COLLECTIONS);
+  if (collection) {
+    const [base, suite] = collection;
+    if (suite && suite !== "villes" && !/^\d+$/.test(suite)) return; // /me, /12/calendrier.ics : jamais gardés
+    const reseau = fetch(request);
+    event.waitUntil(reseau.then((r) => r.ok && garderCollection(base)).catch(() => {}));
+    event.respondWith(
+      copieCollection(base, suite, url.searchParams).then((copie) => reseauPuisCopie(reseau, copie, DELAI_DONNEES))
+    );
     return;
   }
 
