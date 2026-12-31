@@ -21,7 +21,7 @@ export type AnnuaireService = {
 
 export async function getAnnuaireServices(categorie?: string): Promise<AnnuaireService[]> {
   const { data } = await api.get<AnnuaireService[]>("/api/annuaire-services/", {
-    params: categorie && categorie !== "tous" ? { categorie } : {},
+    params: { limit: 100, ...(categorie && categorie !== "tous" ? { categorie } : {}) },
   });
   return data;
 }

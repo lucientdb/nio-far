@@ -21,6 +21,8 @@ export default function Footer() {
               <li><Link href="/medias" className="hover:text-emerald-700 transition-colors">Médias</Link></li>
               <li><Link href="/emploi" className="hover:text-emerald-700 transition-colors">Emploi</Link></li>
               <li><Link href="/education" className="hover:text-emerald-700 transition-colors">Éducation</Link></li>
+              <li><Link href="/agenda" className="hover:text-emerald-700 transition-colors">Agenda</Link></li>
+              <li><Link href="/articles" className="hover:text-emerald-700 transition-colors">Articles</Link></li>
               <li><Link href="/services" className="hover:text-emerald-700 transition-colors">Services</Link></li>
             </ul>
           </div>

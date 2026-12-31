@@ -32,7 +32,7 @@ export function serviceLabel(id?: string) {
 
 export async function getTemoignages(service?: string): Promise<Temoignage[]> {
   const { data } = await api.get<Temoignage[]>("/api/temoignages/", {
-    params: service ? { service } : {},
+    params: { limit: 100, ...(service ? { service } : {}) },
   });
   return data;
 }

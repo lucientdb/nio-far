@@ -5,16 +5,19 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
+  CalendarDays,
   Clock,
   Heart,
   MessageCircle,
   Mic,
+  Newspaper,
   Play,
   ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import ALaUne from "@/components/editorial/ALaUne";
 import { getPublicStats, type PublicStats } from "@/services/stats";
 import { getJobs, type Job } from "@/services/jobs";
 import { isAuthenticated } from "@/lib/auth";
@@ -35,6 +38,8 @@ const rubriquesBase: Array<{
   { href: "/emploi", icon: Briefcase, label: "Emploi & opportunités", desc: "Offres adaptées, stages, bénévolat.", countKey: "jobs_count", countSuffix: "offres", color: "amber" },
   { href: "/temoignages", icon: Heart, label: "Témoignages", desc: "Parcours réels et histoires inspirantes.", countKey: "temoignages_count", countSuffix: "histoires", color: "rose" },
   { href: "/education", icon: BookOpen, label: "Éducation & experts", desc: "Guides, ressources et annuaire.", countKey: "experts_count", countSuffix: "experts", color: "blue" },
+  { href: "/agenda", icon: CalendarDays, label: "Agenda", desc: "Formations, ateliers et rencontres accessibles.", countKey: "evenements_count", countSuffix: "à venir", color: "emerald" },
+  { href: "/articles", icon: Newspaper, label: "Articles", desc: "Actualités, droits et conseils pratiques.", countKey: "articles_count", countSuffix: "articles", color: "blue" },
   { href: "/profil", icon: Users, label: "Mon profil", desc: "Accédez à votre profil, publications et informations personnelles.", staticCount: "Profil", color: "emerald" },
   { href: "/services", icon: ShieldCheck, label: "Services & droits", desc: "ANPPH, FAIS, aide juridique, santé.", countKey: "services_count", countSuffix: "services", color: "green" },
 ];
@@ -67,6 +72,8 @@ const EMPTY_STATS: PublicStats = {
   ressources_count: 0,
   services_count: 0,
   photos_count: 0,
+  evenements_count: 0,
+  articles_count: 0,
 };
 
 function formatNum(n: number) {
@@ -330,6 +337,8 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      <ALaUne />
 
       {/* ===== PODCAST + TÉMOIGNAGE ===== */}
       <section className="bg-gray-50 border-y border-gray-100 py-14">

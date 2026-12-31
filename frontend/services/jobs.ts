@@ -18,6 +18,11 @@ export async function getJobs(): Promise<Job[]> {
   return data;
 }
 
+export async function getJob(id: number): Promise<Job> {
+  const { data } = await api.get<Job>(`/api/jobs/${id}`);
+  return data;
+}
+
 export async function getMyJobs(): Promise<Job[]> {
   const { data } = await api.get<Job[]>("/api/jobs/me");
   return data;

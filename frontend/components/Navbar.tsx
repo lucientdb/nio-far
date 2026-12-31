@@ -4,17 +4,25 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Home, MessageCircle, Mic, Briefcase, BookOpen,
-  ShieldCheck, User, LogOut, ChevronDown, Heart, Menu, X, Bell, MessageSquare
+  ShieldCheck, User, LogOut, ChevronDown, Heart, Menu, X, Bell, MessageSquare,
+  CalendarDays, Newspaper, Search
 } from "lucide-react";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import MenuDecouvrir from "@/components/MenuDecouvrir";
 
 const links = [
   { href: "/", label: "Accueil", icon: Home },
   { href: "/forum", label: "Forum", icon: MessageCircle },
-  { href: "/medias", label: "Médias", icon: Mic },
   { href: "/emploi", label: "Emploi", icon: Briefcase },
-  { href: "/education", label: "Éducation", icon: BookOpen },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/services", label: "Services", icon: ShieldCheck },
+];
+
+// Regroupés sous « Découvrir » sur ordinateur, à la suite des autres sur mobile
+const liensDecouvrir = [
+  { href: "/articles", label: "Articles", icon: Newspaper },
+  { href: "/education", label: "Éducation", icon: BookOpen },
+  { href: "/medias", label: "Médias", icon: Mic },
   { href: "/temoignages", label: "Témoignages", icon: Heart },
 ];
 
@@ -166,12 +174,15 @@ export default function Navbar() {
     <header className="relative border-b-2 border-emerald-700 bg-white sticky top-0 z-50 shadow-md">
       <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 group md:min-w-[200px]">
-          <img src="/logo.png" alt="Nio Far" className="md:h-[60px] h-10 w-auto max-w-[180px] object-contain" />
+        <Link href="/" className="flex items-center gap-2 group lg:min-w-[200px]">
+          <img src="/logo.png" alt="Nio Far" className="lg:h-[60px] h-10 w-auto max-w-[180px] object-contain" />
         </Link>
 
         {/* Mobile icons & hamburger button */}
-        <div className="md:hidden flex items-center gap-1 ml-2">
+        <div className="lg:hidden flex items-center gap-1 ml-2">
+          <Link href="/recherche" aria-label="Rechercher sur le site" className="p-2 rounded-md hover:bg-gray-100 transition-colors">
+            <Search className="w-5 h-5 text-gray-600" aria-hidden="true" />
+          </Link>
           {user && (
             <div className="flex items-center">
               <Link
@@ -271,7 +282,7 @@ export default function Navbar() {
         </div>
 
         {/* Liens desktop */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1">
           {links.map((l) => {
             const Icon = l.icon;
             const active = isActive(l.href);
@@ -280,7 +291,7 @@ export default function Navbar() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2 text-base px-4 py-2.5 rounded-lg transition-all font-semibold ${
+                className={`flex items-center gap-2 text-base px-3 py-2.5 rounded-lg transition-all font-semibold ${
                   active
                     ? "bg-emerald-100 text-emerald-900 ring-2 ring-emerald-600"
                     : "text-gray-800 hover:bg-emerald-100 hover:text-emerald-900"
@@ -291,10 +302,19 @@ export default function Navbar() {
               </Link>
             );
           })}
+          <MenuDecouvrir liens={liensDecouvrir} isActive={isActive} />
         </nav>
 
         {/* Actions — conditionnelles selon l'auth */}
-        <div className="hidden md:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2">
+          <Link
+            href="/recherche"
+            aria-label="Rechercher sur le site"
+            aria-current={isActive("/recherche") ? "page" : undefined}
+            className="rounded-lg text-gray-800 hover:bg-emerald-100 hover:text-emerald-900 transition-colors"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </Link>
           {user ? (
             /* ===== UTILISATEUR CONNECTÉ ===== */
             <>
@@ -491,9 +511,9 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div ref={mobileRef} className="md:hidden bg-white border-t border-gray-100 shadow-md">
+        <div ref={mobileRef} className="lg:hidden bg-white border-t border-gray-100 shadow-md">
           <nav className="flex flex-col px-4 py-3 gap-1">
-            {links.map((l) => {
+            {[...links, ...liensDecouvrir].map((l) => {
               const Icon = l.icon;
               const active = isActive(l.href);
               return (

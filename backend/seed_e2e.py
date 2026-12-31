@@ -1,16 +1,42 @@
-"""Crée les comptes de test utilisés par les tests end-to-end (Playwright).
+"""Crée les comptes et contenus de test utilisés par les tests end-to-end (Playwright).
 
 Usage : python seed_e2e.py    (après python init_db.py)
 Idempotent : ne recrée pas un compte déjà présent.
 """
+from datetime import datetime, timedelta, timezone
+
 from database import SessionLocal
+from models import Article, Evenement, Job
 from models.user import User, UserRole
 from core.security import hash_password
 
 ACCOUNTS = [
     ("alice@example.com", UserRole.user, "Password123"),
     ("admin@example.com", UserRole.admin, "Password123"),
+    ("ong@example.com", UserRole.ong, "Password123"),
 ]
+
+
+def _contenus(db) -> None:
+    if db.query(Evenement).first():
+        return
+    admin = db.query(User).filter(User.email == "admin@example.com").one()
+    debut = datetime.now(timezone.utc) + timedelta(days=10)
+    db.add_all([
+        Evenement(
+            titre="Atelier de langue des signes", description="Initiation ouverte à tous.",
+            categorie="atelier", debut=debut, fin=debut + timedelta(hours=2), ville="Thiès",
+            organisateur="Association de test", accessibilite="lsf,fauteuil", statut="publie", user_id=admin.id,
+        ),
+        Article(
+            titre="Comprendre la rééducation", resume="Ce qu'il faut savoir avant de commencer.",
+            contenu="## Les étapes\n\n- Premier rendez-vous\n- Suivi\n\nLe suivi est **régulier**.",
+            categorie="sante", statut="publie", publie_le=datetime.now(timezone.utc), user_id=admin.id,
+        ),
+        Job(titre="Aide en rééducation", entreprise="Clinique de test", description="Poste à Dakar.",
+            lieu="Dakar", type_contrat="CDD", user_id=admin.id),
+    ])
+    db.commit()
 
 
 def main() -> None:
@@ -26,7 +52,8 @@ def main() -> None:
                 is_verified=role in (UserRole.expert, UserRole.admin),
             ))
         db.commit()
-        print("Comptes e2e prêts.")
+        _contenus(db)
+        print("Comptes et contenus e2e prêts.")
     finally:
         db.close()
 

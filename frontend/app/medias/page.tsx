@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Mic, Play, Pause, Clock, X, Camera, Search, Volume2, Video } from "lucide-react";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import type { LucideIcon } from "lucide-react";
 import { getPodcasts, type Podcast } from "@/services/podcasts";
 import { getPhotos, type Photo as ApiPhoto } from "@/services/photos";
@@ -27,6 +28,7 @@ export default function MediasPage() {
   const [photosLoading, setPhotosLoading] = useState(true);
   const [format, setFormat] = useState<"all" | "audio" | "video">("all");
   const [recherche, setRecherche] = useState("");
+  useParametreUrl("q", setRecherche);
   const [onglet, setOnglet] = useState<"podcasts" | "galerie">("podcasts");
 
   useEffect(() => {

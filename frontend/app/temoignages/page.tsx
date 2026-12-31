@@ -7,6 +7,7 @@ import {
   MapPin, Briefcase, GraduationCap, Users, Filter,
   ArrowRight, Star, CheckCircle, AlertCircle
 } from "lucide-react";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import {
   getTemoignages, getTemoignageStats, getServices,
   createTemoignage, serviceLabel,
@@ -299,6 +300,7 @@ export default function TemoignagesPage() {
   });
   const [modal, setModal] = useState(false);
   const [recherche, setRecherche] = useState("");
+  useParametreUrl("q", setRecherche);
   const [tagActif, setTagActif] = useState("Tous");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [filtresOuverts, setFiltresOuverts] = useState(false);
@@ -339,7 +341,7 @@ export default function TemoignagesPage() {
 
   const filtres = temoignages
     .filter(t => tagActif === "Tous" || t.tags.includes(tagActif))
-    .filter(t => !recherche || t.nom.toLowerCase().includes(recherche.toLowerCase()) || t.texte.toLowerCase().includes(recherche.toLowerCase()) || t.tags.some(tag => tag.toLowerCase().includes(recherche.toLowerCase())));
+    .filter(t => !recherche || t.nom.toLowerCase().includes(recherche.toLowerCase()) || t.titre?.toLowerCase().includes(recherche.toLowerCase()) || t.texte.toLowerCase().includes(recherche.toLowerCase()) || t.tags.some(tag => tag.toLowerCase().includes(recherche.toLowerCase())));
 
   const featured = tagActif === "Tous" && !recherche ? temoignages[0] : undefined;
   const featuredMeta = featured ? [featured.profession, featured.ville].filter(Boolean).join(" · ") : "";
