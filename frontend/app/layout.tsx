@@ -6,6 +6,8 @@ import BandeauHorsLigne from "@/components/BandeauHorsLigne";
 import Footer from "@/components/Footer";
 import AccessibilityWidget from "@/components/AccessibilityWidget";
 import ScrollToTop from "@/components/ScrollToTop";
+import LecteurEcran from "@/components/voix/LecteurEcran";
+import AssistantVocal from "@/components/voix/AssistantVocal";
 
 const geist = Geist({ subsets: ["latin"] });
 
@@ -32,6 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <BandeauHorsLigne />
         <main id="main-content">{children}</main>
         <Footer />
+        <LecteurEcran />
+        <AssistantVocal />
         <AccessibilityWidget />
       </body>
     </html>

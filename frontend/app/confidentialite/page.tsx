@@ -81,6 +81,15 @@ export default function ConfidentialitePage() {
           ),
         },
         {
+          titre: "Micro et lecture à voix haute",
+          contenu: (
+            <ul>
+              <li><strong>Assistant vocal (facultatif)</strong> : le micro ne s&apos;ouvre que si vous l&apos;activez. Votre voix est transformée en texte par le service de votre navigateur (par exemple Google, Apple ou Microsoft), selon ses propres règles. Nio Far ne reçoit et ne conserve aucun enregistrement. Vous pouvez aussi écrire vos commandes, sans micro.</li>
+              <li><strong>Lecteur d&apos;écran</strong> : la lecture utilise en priorité une voix installée sur votre appareil. S&apos;il n&apos;en existe pas en français, une voix en ligne de votre navigateur peut lire les pages publiques, mais jamais la messagerie, le profil ni les espaces personnels.</li>
+            </ul>
+          ),
+        },
+        {
           titre: "Durée de conservation",
           contenu: (
             <ul>
