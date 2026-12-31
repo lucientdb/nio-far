@@ -6,11 +6,15 @@ from models import User, Post, Like
 from models.user import UserRole
 from core.deps import get_current_user
 from core.permissions import require_roles
-from core.security import verify_password, hash_password
-from pydantic import BaseModel, EmailStr
+from core.security import verify_password, hash_password, validate_password_strength
+from pydantic import BaseModel, EmailStr, field_validator
 from typing import Optional
 
 router = APIRouter()
+
+# Rôles pour lesquels le champ « contact » est un point de contact professionnel
+# public ; pour les particuliers il reste privé (non divulgué sur le profil public).
+_PUBLIC_CONTACT_ROLES = {UserRole.expert, UserRole.entreprise, UserRole.ong}
 
 
 class UserStats(BaseModel):
@@ -68,6 +72,11 @@ class PasswordUpdate(BaseModel):
     ancien_mot_de_passe: str
     nouveau_mot_de_passe: str
 
+    @field_validator("nouveau_mot_de_passe")
+    @classmethod
+    def _check_password(cls, v: str) -> str:
+        return validate_password_strength(v)
+
 
 def _profile(user: User, db: Optional[Session] = None, private: bool = True) -> UserProfile:
     stats = None
@@ -95,7 +104,9 @@ def _profile(user: User, db: Optional[Session] = None, private: bool = True) -> 
         type_handicap=user.type_handicap if private else None,  # donnée de santé : jamais publique
         ville=user.ville,
         entreprise_nom=user.entreprise_nom,
-        contact=user.contact,
+        # Le contact n'est public que pour les comptes pros (expert/entreprise/ONG),
+        # où il sert de point de contact ; pour un particulier il reste privé.
+        contact=user.contact if (private or user.role in _PUBLIC_CONTACT_ROLES) else None,
         domaine_intervention=user.domaine_intervention,
         specialite=user.specialite,
         is_verified=bool(user.is_verified),
@@ -209,7 +220,11 @@ def get_user_profile(user_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/search", response_model=list[dict])
-def search_users(q: str = "", db: Session = Depends(get_db)):
+def search_users(
+    q: str = "",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     if not q.strip():
         return []
     query = f"%{q.strip().lower()}%"

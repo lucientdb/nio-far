@@ -7,6 +7,7 @@ from starlette.routing import Match
 
 from core.cache import PublicCacheMiddleware
 from core.concurrency import ConcurrencyLimitMiddleware
+from core.security_headers import SecurityHeadersMiddleware
 
 app = FastAPI(
     title="Inclusion Sénégal API",
@@ -68,6 +69,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(PrivateNetworkMiddleware)
+# En-têtes de sécurité (nosniff, anti-clickjacking, CSP) sur chaque réponse
+app.add_middleware(SecurityHeadersMiddleware)
 # Cache CDN des lectures publiques anonymes (voir core/cache.py)
 app.add_middleware(PublicCacheMiddleware)
 # Pas plus de requêtes simultanées que de connexions à la base (voir core/concurrency.py)
