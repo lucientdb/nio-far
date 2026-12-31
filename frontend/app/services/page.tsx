@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   Building2, Scale, Stethoscope, School, Wrench,
   CreditCard, Search, X, ChevronRight, ArrowRight,
@@ -8,7 +9,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getAnnuaireServices, type AnnuaireService } from "@/services/annuaire";
-import { getPublicStats, type PublicStats } from "@/services/stats";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import StructuresUtiles from "@/components/StructuresUtiles";
 
@@ -367,8 +367,6 @@ export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [stats, setStats] = useState<PublicStats | null>(null);
-  const [loadingStats, setLoadingStats] = useState(true);
   const [serviceSelectionne, setServiceSelectionne] = useState<Service | null>(null);
   const [categorieActive, setCategorieActive] = useState("tous");
   const [recherche, setRecherche] = useState("");
@@ -388,13 +386,6 @@ export default function ServicesPage() {
       .finally(() => setLoadingServices(false));
   }, []);
 
-  useEffect(() => {
-    getPublicStats()
-      .then(setStats)
-      .catch(() => setStats(null))
-      .finally(() => setLoadingStats(false));
-  }, []);
-
   const villesDisponibles = useMemo(() => {
     const set = new Set<string>();
     services.forEach((s) => s.villes.forEach((v) => set.add(v)));
@@ -412,38 +403,8 @@ export default function ServicesPage() {
       s.description.toLowerCase().includes(recherche.toLowerCase())
     );
 
-  const gratuitsCount = services.filter((s) => s.gratuit).length;
-  const regionsCount = new Set(services.flatMap((s) => s.villes)).size;
-
   // Annuaire dynamique vide (ou indisponible) : on n'affiche que les structures d'aide
   const annuaireVide = !loadingServices && (loadError || services.length === 0);
-
-  const headerStats = [
-    {
-      n: loadingStats ? "…" : String(stats?.services_count ?? services.length),
-      l: "Services répertoriés",
-      icon: Building2,
-      color: "text-emerald-600",
-    },
-    {
-      n: loadingServices ? "…" : String(gratuitsCount),
-      l: "Services gratuits",
-      icon: Heart,
-      color: "text-emerald-600",
-    },
-    {
-      n: loadingServices ? "…" : String(regionsCount),
-      l: "Régions couvertes",
-      icon: MapPin,
-      color: "text-blue-600",
-    },
-    {
-      n: "100%",
-      l: "Informations vérifiées",
-      icon: CheckCircle,
-      color: "text-violet-600",
-    },
-  ];
 
   const resetFiltres = () => {
     setRecherche("");
@@ -465,29 +426,16 @@ export default function ServicesPage() {
       <div className="bg-white border-b-2 border-gray-100">
         <div className="max-w-6xl mx-auto px-6 py-12">
           <p className="text-sm font-black text-emerald-600 uppercase tracking-widest mb-2">
-            Services & Ressources
+            Services & Droits
           </p>
           <h1 className="text-4xl font-black text-gray-900 mb-3">
             Aides, droits et accompagnement
           </h1>
           <p className="text-lg font-semibold text-gray-600 max-w-xl leading-relaxed mb-8">
-            Où trouver de l&apos;aide, une information ou une orientation au Sénégal.
+            Les structures qui vous aident sur place au Sénégal. Pour les guides et les experts,
+            voir la page{" "}
+            <Link href="/education" className="text-emerald-700 underline hover:text-emerald-900">Éducation & experts</Link>.
           </p>
-
-          {/* Stats */}
-          {!annuaireVide && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {headerStats.map(s => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <s.icon size={22} className={s.color} />
-                  <div className="text-xl font-black text-gray-900">{s.n}</div>
-                </div>
-                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
-              </div>
-            ))}
-          </div>
-          )}
 
           {/* Alerte info */}
           <div className="flex items-start gap-3 bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
@@ -662,7 +610,7 @@ export default function ServicesPage() {
         </>)}
 
         {/* ===== STRUCTURES D'AIDE ===== */}
-        <StructuresUtiles />
+        <StructuresUtiles dejaAffichees={services} />
 
         {/* ===== CTA SIGNALER ===== */}
         <div className="mt-10 bg-white border-2 border-gray-200 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-5">
@@ -677,9 +625,9 @@ export default function ServicesPage() {
               Signalez-nous toute erreur ou changement de coordonnées pour que nous mettions à jour notre base.
             </p>
           </div>
-          <button className="flex items-center gap-2 border-2 border-gray-900 text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-900 hover:text-white transition-all flex-shrink-0">
+          <a href="#contact" className="flex items-center gap-2 border-2 border-gray-900 text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-900 hover:text-white transition-all flex-shrink-0">
             Signaler <ArrowRight size={18} />
-          </button>
+          </a>
         </div>
 
         {/* ===== CTA AJOUTER SERVICE ===== */}
@@ -695,9 +643,9 @@ export default function ServicesPage() {
               Faites référencer votre organisation ou programme sur notre plateforme gratuitement.
             </p>
           </div>
-          <button className="flex items-center gap-2 bg-white text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-100 transition-all flex-shrink-0">
+          <a href="#contact" className="flex items-center gap-2 bg-white text-gray-900 font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-100 transition-all flex-shrink-0">
             Référencer ma structure <ArrowRight size={18} />
-          </button>
+          </a>
         </div>
       </div>
 

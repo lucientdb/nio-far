@@ -45,15 +45,28 @@
 }
 
 /* ===== ZONES CLIQUABLES MINIMUM 48px ===== */
-button, a, [role="button"] {
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-nav a, .nav-link {
-  min-height: 36px;
+/* Dans la couche « base » pour que les classes Tailwind (block, flex, justify-*…) restent prioritaires. */
+@layer base {
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Lignes de menu et de liste : contenu aligné à gauche */
+  a, button.text-left {
+    justify-content: flex-start;
+  }
+  nav a, .nav-link {
+    min-height: 36px;
+  }
+  /* Lien au milieu d'une phrase : il suit le texte */
+  p a {
+    display: inline;
+    min-height: 0;
+    min-width: 0;
+  }
 }
 
 /* ===== LECTEUR D'ÉCRAN : passage lu à voix haute ===== */
