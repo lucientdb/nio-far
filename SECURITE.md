@@ -85,3 +85,12 @@ bandit -r . -x ./tests,./alembic -ll     # analyse statique
 
 Intégration continue : `.github/workflows/ci.yml` rejoue tests + audit + bandit
 (avec PostgreSQL) et le build du frontend à chaque push et pull request.
+
+## Version hors ligne et données gardées sur l'appareil
+
+`frontend/public/sw.js` n'enregistre que ce qui figure dans ses deux listes : `PAGES` (pages publiques)
+et `DONNEES` (lectures publiques, champ par champ). Messages, profil, tableaux de bord, candidatures et CV,
+forum, témoignages et notifications ne sont jamais gardés, et aucun envoi n'est mis en attente sur l'appareil
+(téléphones partagés, cybercafés). Ne jamais ajouter une route personnelle à ces listes.
+`frontend/e2e/hors-ligne.spec.ts` contrôle le contenu réel des caches après la visite des pages privées.
+La déconnexion efface aussi le jeton de renouvellement, qui restait auparavant dans le navigateur.

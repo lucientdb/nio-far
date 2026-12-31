@@ -1,6 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { getToken, logout } from "./auth";
 import { getApiBaseUrl } from "./config";
+import { EN_TETE_ENREGISTRE, signalerDonnees } from "./horsLigne";
 
 const api = axios.create({
   baseURL: getApiBaseUrl(),
@@ -37,7 +38,12 @@ async function refreshAccessToken(): Promise<string | null> {
         localStorage.setItem("user", JSON.stringify(data.user));
         return data.access_token as string;
       })
-      .catch(() => null)
+      .catch((e: AxiosError) => {
+        // Seul un refus du serveur met fin à la session, pas une coupure de réseau
+        const statut = e.response?.status;
+        if (statut && statut < 500 && statut !== 429) return null;
+        throw e;
+      })
       .finally(() => {
         refreshPromise = null;
       });
@@ -46,7 +52,10 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    if (res.config.method === "get") signalerDonnees(res.config.url ?? "", res.headers[EN_TETE_ENREGISTRE] ?? null);
+    return res;
+  },
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 

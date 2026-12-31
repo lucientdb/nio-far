@@ -18,7 +18,7 @@ const links = [
   { href: "/temoignages", label: "Témoignages", icon: Heart },
 ];
 
-import { getDashboardPath, ROLE_LABELS, type UserInfo } from "@/lib/auth";
+import { getDashboardPath, logout, ROLE_LABELS, type UserInfo } from "@/lib/auth";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -137,11 +137,9 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    logout();
     setUser(null);
     setMenuOpen(false);
-    window.dispatchEvent(new Event("auth-change"));
     router.push("/");
   };
 
