@@ -13,7 +13,7 @@ export type Ressource = {
 
 export async function getRessources(categorie?: string): Promise<Ressource[]> {
   const { data } = await api.get<Ressource[]>("/api/ressources/", {
-    params: { limit: 100, ...(categorie && categorie !== "toutes" ? { categorie } : {}) },
+    params: categorie && categorie !== "toutes" ? { categorie } : {},
   });
   return data;
 }

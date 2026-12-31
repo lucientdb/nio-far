@@ -11,7 +11,6 @@ import {
   MessageCircle,
   Mic,
   Newspaper,
-  Play,
   ShieldCheck,
   Sparkles,
   Users,
@@ -20,6 +19,7 @@ import type { LucideIcon } from "lucide-react";
 import ALaUne from "@/components/editorial/ALaUne";
 import { getPublicStats, type PublicStats } from "@/services/stats";
 import { getJobs, type Job } from "@/services/jobs";
+import { getPodcasts, type Podcast } from "@/services/podcasts";
 import { isAuthenticated } from "@/lib/auth";
 import { getTemoignages, serviceLabel, type Temoignage } from "@/services/temoignages";
 
@@ -31,17 +31,16 @@ const rubriquesBase: Array<{
   color: string;
   countKey?: keyof PublicStats;
   countSuffix?: string;
-  staticCount?: string;
 }> = [
   { href: "/forum", icon: MessageCircle, label: "Forum & communauté", desc: "Échanges, questions, soutien entre membres.", countKey: "posts_count", countSuffix: "discussions", color: "emerald" },
-  { href: "/medias", icon: Mic, label: "Médias & podcasts", desc: "Épisodes audio, galerie photo et vidéo.", countKey: "podcasts_count", countSuffix: "épisodes", color: "purple" },
+  { href: "/medias", icon: Mic, label: "Médias & podcasts", desc: "Épisodes audio et vidéo, galerie photo.", countKey: "podcasts_count", countSuffix: "épisodes", color: "purple" },
   { href: "/emploi", icon: Briefcase, label: "Emploi & opportunités", desc: "Offres adaptées, stages, bénévolat.", countKey: "jobs_count", countSuffix: "offres", color: "amber" },
   { href: "/temoignages", icon: Heart, label: "Témoignages", desc: "Parcours réels et histoires inspirantes.", countKey: "temoignages_count", countSuffix: "histoires", color: "rose" },
-  { href: "/education", icon: BookOpen, label: "Éducation & experts", desc: "Guides, ressources et annuaire.", countKey: "experts_count", countSuffix: "experts", color: "blue" },
+  { href: "/education", icon: BookOpen, label: "Éducation & experts", desc: "Guides pratiques et experts à contacter.", countKey: "experts_count", countSuffix: "experts", color: "blue" },
   { href: "/agenda", icon: CalendarDays, label: "Agenda", desc: "Formations, ateliers et rencontres accessibles.", countKey: "evenements_count", countSuffix: "à venir", color: "emerald" },
   { href: "/articles", icon: Newspaper, label: "Articles", desc: "Actualités, droits et conseils pratiques.", countKey: "articles_count", countSuffix: "articles", color: "blue" },
-  { href: "/profil", icon: Users, label: "Mon profil", desc: "Accédez à votre profil, publications et informations personnelles.", staticCount: "Profil", color: "emerald" },
-  { href: "/services", icon: ShieldCheck, label: "Services & droits", desc: "ANPPH, FAIS, aide juridique, santé.", countKey: "services_count", countSuffix: "services", color: "green" },
+  { href: "/profil", icon: Users, label: "Mon profil", desc: "Vos publications et vos informations personnelles.", color: "emerald" },
+  { href: "/services", icon: ShieldCheck, label: "Services & droits", desc: "Aides de l'État, centres spécialisés, associations et ONG.", color: "green" },
 ];
 
 const colorMap: Record<string, { bg: string; text: string; border: string; pill: string }> = {
@@ -80,15 +79,13 @@ function formatNum(n: number) {
   return n.toLocaleString("fr-FR");
 }
 
-function rubriqueCount(
-  stats: PublicStats,
-  r: (typeof rubriquesBase)[number],
-  loading: boolean,
-): string {
-  if (r.staticCount) return r.staticCount;
-  if (loading) return "…";
-  const n = r.countKey ? stats[r.countKey] : 0;
-  return `${formatNum(n)} ${r.countSuffix ?? ""}`.trim();
+/** Le compteur d'une rubrique, ou null s'il n'y a rien à compter (on n'affiche pas « 0 offre »). */
+function rubriqueCount(stats: PublicStats, r: (typeof rubriquesBase)[number]): string | null {
+  // ?? 0 : une copie hors ligne plus ancienne peut ne pas avoir les compteurs récents
+  const n = (r.countKey && stats[r.countKey]) ?? 0;
+  if (!n) return null;
+  const suffix = n === 1 ? r.countSuffix?.replace(/s$/, "") : r.countSuffix;
+  return `${formatNum(n)} ${suffix ?? ""}`.trim();
 }
 
 function jobSigle(entreprise: string) {
@@ -111,18 +108,6 @@ function isNewJob(iso: string) {
 
 function temoignageInitiales(t: Temoignage) {
   return `${t.auteur.prenom?.[0] ?? ""}${t.auteur.nom?.[0] ?? ""}`.toUpperCase();
-}
-
-function StatSkeleton() {
-  return (
-    <div className="flex items-center gap-2 min-w-[150px] animate-pulse">
-      <div className="h-5 w-5 bg-gray-200 rounded" />
-      <div>
-        <div className="h-4 w-14 bg-gray-200 rounded mb-1" />
-        <div className="h-3 w-24 bg-gray-200 rounded" />
-      </div>
-    </div>
-  );
 }
 
 function RubriqueCountSkeleton() {
@@ -170,6 +155,8 @@ export default function HomePage() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [loadingTemoignages, setLoadingTemoignages] = useState(true);
+  const [podcast, setPodcast] = useState<Podcast | null>(null);
+  const [loadingPodcast, setLoadingPodcast] = useState(true);
   const [temoignageIdx, setTemoignageIdx] = useState(0);
   // null = not yet known (SSR), true/false set after mount to avoid hydration mismatch
   const [isAuth, setIsAuth] = useState<boolean | null>(null);
@@ -196,18 +183,18 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    getPodcasts()
+      .then((all) => setPodcast(all[0] ?? null))
+      .catch(() => setPodcast(null))
+      .finally(() => setLoadingPodcast(false));
+  }, []);
+
+  useEffect(() => {
     getTemoignages()
       .then((all) => setTemoignages(all.slice(0, 3)))
       .catch(() => setTemoignages([]))
       .finally(() => setLoadingTemoignages(false));
   }, []);
-
-  const heroStats = [
-    { n: formatNum(stats.users_count), l: "Membres inscrits", icon: Users },
-    { n: formatNum(stats.jobs_count), l: "Offres d'emploi", icon: Briefcase },
-    { n: formatNum(stats.experts_count), l: "Experts référencés", icon: BookOpen },
-    { n: formatNum(stats.podcasts_count), l: "Épisodes podcast", icon: Mic },
-  ];
 
   const t = temoignages[temoignageIdx];
 
@@ -241,20 +228,6 @@ export default function HomePage() {
                 <Users className="h-6 w-6" /> Rejoindre la communauté
               </Link>
             </div>
-
-            <div className="flex flex-wrap items-center gap-4 mt-8 pt-6 border-t border-gray-100">
-              {loadingStats
-                ? Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
-                : heroStats.map((s) => (
-                    <div key={s.l} className="flex flex-col gap-1 min-w-[150px]">
-                      <div className="flex items-center gap-2">
-                        <s.icon className="h-5 w-5 text-emerald-600" />
-                        <div className="text-base font-semibold text-gray-900">{s.n}</div>
-                      </div>
-                      <div className="text-sm text-gray-400">{s.l}</div>
-                    </div>
-                  ))}
-            </div>
           </div>
 
           <div className="hidden md:flex items-center justify-center">
@@ -264,33 +237,15 @@ export default function HomePage() {
               </div>
               <div className="absolute -top-4 -right-4 bg-white border-2 border-emerald-700 rounded-2xl px-4 py-3 shadow-lg text-base flex items-center gap-3 font-bold text-gray-900">
                 <Briefcase className="h-5 w-5 text-emerald-700" />
-                <span>
-                  {loadingStats ? (
-                    <span className="inline-block h-4 w-16 bg-gray-200 rounded animate-pulse" />
-                  ) : (
-                    `${formatNum(stats.jobs_count)} offres`
-                  )}
-                </span>
+                <span>Emploi</span>
               </div>
               <div className="absolute -bottom-4 -left-6 bg-white border-2 border-emerald-700 rounded-2xl px-4 py-3 shadow-lg text-base flex items-center gap-3 font-bold text-gray-900">
                 <MessageCircle className="h-5 w-5 text-emerald-700" />
-                <span>
-                  {loadingStats ? (
-                    <span className="inline-block h-4 w-24 bg-gray-200 rounded animate-pulse" />
-                  ) : (
-                    `${formatNum(stats.posts_count)} discussions`
-                  )}
-                </span>
+                <span>Forum</span>
               </div>
               <div className="absolute top-1/2 -right-10 bg-emerald-700 text-white rounded-2xl px-4 py-3 shadow-lg text-base flex items-center gap-3 font-bold border-2 border-emerald-900">
                 <BookOpen className="h-5 w-5" />
-                <span>
-                  {loadingStats ? (
-                    <span className="inline-block h-4 w-16 bg-emerald-500/50 rounded animate-pulse" />
-                  ) : (
-                    `${formatNum(stats.experts_count)} experts`
-                  )}
-                </span>
+                <span>Experts</span>
               </div>
             </div>
           </div>
@@ -308,12 +263,12 @@ export default function HomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {rubriquesBase.map((r) => {
             const c = colorMap[r.color];
-            const count = rubriqueCount(stats, r, loadingStats);
+            const count = rubriqueCount(stats, r);
             return (
               <Link
                 key={r.href}
                 href={r.href}
-                className={`group border-2 border-gray-400 ${c.border} rounded-2xl p-6 transition-all duration-200 hover:shadow-lg hover:-translate-y-1 flex flex-col gap-4 bg-white hover:border-emerald-700`}
+                className={`group border-2 border-gray-400 ${c.border} rounded-2xl p-6 transition-all duration-200 hover:shadow-lg hover:-translate-y-1 flex flex-col items-stretch gap-4 bg-white hover:border-emerald-700`}
               >
                 <div className={`w-14 h-14 ${c.bg} rounded-xl flex items-center justify-center`}>
                   <r.icon className="h-8 w-8 text-current font-bold" />
@@ -325,12 +280,12 @@ export default function HomePage() {
                   <p className="text-base text-gray-800 leading-relaxed font-semibold">{r.desc}</p>
                 </div>
                 <div className="mt-auto flex items-center justify-between">
-                  {loadingStats && !r.staticCount ? (
+                  {loadingStats && r.countKey ? (
                     <RubriqueCountSkeleton />
-                  ) : (
+                  ) : count && (
                     <span className={`text-sm font-black px-3 py-1.5 rounded-lg border border-current ${c.pill}`}>{count}</span>
                   )}
-                  <span className={`text-base ${c.text} opacity-0 group-hover:opacity-100 transition-opacity font-black`}>Voir →</span>
+                  <span className={`ml-auto text-base ${c.text} font-black`}>Voir →</span>
                 </div>
               </Link>
             );
@@ -346,9 +301,9 @@ export default function HomePage() {
 
           <div>
             <p className="text-sm font-semibold text-purple-600 uppercase tracking-widest mb-1">Médias</p>
-            <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-5">Podcast à la une</h2>
+            <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 mb-5">Dernier épisode</h2>
             <div className="bg-white border border-gray-100 rounded-2xl p-5 hover:shadow-md transition-shadow">
-              {loadingStats ? (
+              {loadingPodcast ? (
                 <div className="animate-pulse space-y-4">
                   <div className="flex items-start gap-4">
                     <div className="w-14 h-14 rounded-xl bg-gray-200 flex-shrink-0" />
@@ -360,7 +315,7 @@ export default function HomePage() {
                   </div>
                   <div className="h-10 bg-gray-100 rounded-full" />
                 </div>
-              ) : stats.podcasts_count === 0 ? (
+              ) : !podcast ? (
                 <p className="text-sm text-gray-400 text-center py-6">Aucun épisode disponible pour le moment.</p>
               ) : (
                 <div className="flex items-start gap-4">
@@ -369,30 +324,16 @@ export default function HomePage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <span className="inline-block text-xs font-medium bg-purple-50 text-purple-700 px-2.5 py-0.5 rounded-full mb-2">
-                      {formatNum(stats.podcasts_count)} épisode{stats.podcasts_count > 1 ? "s" : ""}
+                      {podcast.format === "video" ? "Vidéo" : "Audio"}
                     </span>
-                    <h3 className="text-base font-semibold text-gray-900 leading-snug mb-1">
-                      Découvrez nos podcasts sur l&apos;inclusion
-                    </h3>
-                    <p className="text-sm text-gray-400 flex items-center gap-1.5">
-                      <Clock className="h-4 w-4" /> Parcours, droits et témoignages audio
+                    <h3 className="text-base font-semibold text-gray-900 leading-snug mb-1">{podcast.titre}</h3>
+                    {podcast.description && (
+                      <p className="text-sm text-gray-600 line-clamp-2">{podcast.description}</p>
+                    )}
+                    <p className="text-sm text-gray-500 flex items-center gap-1.5 mt-1">
+                      <Clock className="h-4 w-4" aria-hidden="true" />
+                      {new Date(podcast.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                     </p>
-                  </div>
-                </div>
-              )}
-              {!loadingStats && stats.podcasts_count > 0 && (
-                <div className="mt-4 flex items-center gap-3">
-                  <Link
-                    href="/medias"
-                    aria-label="Écouter"
-                    className="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center text-white hover:bg-emerald-700 transition-colors flex-shrink-0 hover:scale-105"
-                  >
-                    <Play className="h-4 w-4" />
-                  </Link>
-                  <div className="flex-1">
-                    <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-1.5 bg-emerald-500 rounded-full w-[30%]" />
-                    </div>
                   </div>
                 </div>
               )}
@@ -436,8 +377,10 @@ export default function HomePage() {
                           key={i}
                           onClick={() => setTemoignageIdx(i)}
                           aria-label={`Témoignage ${i + 1}`}
-                          className={`w-2 h-2 rounded-full transition-all ${i === temoignageIdx ? "bg-emerald-600 w-4" : "bg-gray-200 hover:bg-gray-300"}`}
-                        />
+                          aria-current={i === temoignageIdx}
+                        >
+                          <span className={`h-2 rounded-full transition-all ${i === temoignageIdx ? "bg-emerald-600 w-4" : "bg-gray-300 w-2"}`} />
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -458,22 +401,11 @@ export default function HomePage() {
           <Link href="/emploi" className="text-sm text-emerald-600 hover:underline">Voir toutes les offres →</Link>
         </div>
         <div className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-          <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-            <span className="text-xs text-gray-400">
-              {loadingJobs ? (
-                <span className="inline-block h-3 w-40 bg-gray-200 rounded animate-pulse" />
-              ) : (
-                `${formatNum(jobsTodayCount)} nouvelle${jobsTodayCount > 1 ? "s" : ""} offre${jobsTodayCount > 1 ? "s" : ""} aujourd'hui`
-              )}
-            </span>
-            <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-              {loadingStats ? (
-                <span className="inline-block h-3 w-16 bg-emerald-100 rounded animate-pulse" />
-              ) : (
-                `${formatNum(stats.jobs_count)} actives`
-              )}
-            </span>
-          </div>
+          {jobsTodayCount > 0 && (
+            <p className="px-5 py-3 border-b border-gray-100 bg-gray-50 text-xs text-gray-500">
+              {`${formatNum(jobsTodayCount)} nouvelle${jobsTodayCount > 1 ? "s" : ""} offre${jobsTodayCount > 1 ? "s" : ""} aujourd'hui`}
+            </p>
+          )}
           {loadingJobs ? (
             <>
               <JobRowSkeleton />
@@ -485,7 +417,7 @@ export default function HomePage() {
           ) : (
             jobs.map((o, i) => {
               const bg = AVATAR_BGS[i % AVATAR_BGS.length];
-              const tags = [o.type_contrat, o.lieu].filter(Boolean) as string[];
+              const tags = [o.type_contrat].filter(Boolean) as string[];
               const nouveau = isNewJob(o.cree_le);
               return (
                 <Link
@@ -535,7 +467,7 @@ export default function HomePage() {
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-500 to-emerald-700 pointer-events-none" />
             <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -translate-y-1/2 translate-x-1/3 pointer-events-none" />
             <div className="relative">
-              <p className="text-emerald-200 text-sm mb-3">
+              <p className="text-emerald-100 text-sm mb-3">
                 {loadingStats ? (
                   <span className="inline-block h-4 w-40 bg-emerald-500/50 rounded animate-pulse mx-auto" />
                 ) : (

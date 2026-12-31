@@ -105,7 +105,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </nav>
               <button
                 onClick={handleLogout}
-                className="mt-6 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50"
+                className="mt-6 w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50"
               >
                 <LogOut size={18} />
                 Déconnexion

@@ -26,7 +26,7 @@ const liensDecouvrir = [
   { href: "/temoignages", label: "Témoignages", icon: Heart },
 ];
 
-import { getDashboardPath, ROLE_LABELS, type UserInfo } from "@/lib/auth";
+import { getDashboardPath, logout, ROLE_LABELS, type UserInfo } from "@/lib/auth";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -145,11 +145,9 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    logout();
     setUser(null);
     setMenuOpen(false);
-    window.dispatchEvent(new Event("auth-change"));
     router.push("/");
   };
 
@@ -174,7 +172,7 @@ export default function Navbar() {
     <header className="relative border-b-2 border-emerald-700 bg-white sticky top-0 z-50 shadow-md">
       <div className="max-w-7xl mx-auto px-6 py-2 flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 group lg:min-w-[200px]">
+        <Link href="/" className="flex items-center gap-2 group">
           <img src="/logo.png" alt="Nio Far" className="lg:h-[60px] h-10 w-auto max-w-[180px] object-contain" />
         </Link>
 
@@ -488,7 +486,7 @@ export default function Navbar() {
                     </Link>
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                      className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
                     >
                       <LogOut size={16} />
                       Se déconnecter
