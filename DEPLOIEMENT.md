@@ -33,6 +33,8 @@ Variables d'environnement :
 | `SECRET_KEY` | une longue chaîne aléatoire (`python -c "import secrets; print(secrets.token_hex(32))"`) |
 | `EMAIL_VERIFICATION_REQUIRED` | `false` (pas de code email pour les testeurs) |
 | `FRONTEND_ORIGINS` | l'adresse du site, ex. `https://nio-far.vercel.app` |
+| `CV_ENCRYPTION_KEY` | une autre longue chaîne aléatoire, pour chiffrer les CV. La garder en lieu sûr et ne plus la changer : les CV déjà déposés deviendraient illisibles |
+| `CV_RETENTION_DAYS` | facultatif, `180` par défaut : jours avant effacement d'un CV |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | depuis cloudinary.com (sinon l'envoi de photo de profil est désactivé) |
 
 Déploie, puis vérifie `https://<adresse-api>/health` → `{"status":"ok"}`.
@@ -55,6 +57,9 @@ Pour remettre les codes par email : compte gratuit sur brevo.com, vérifie ton a
 ## 5. Mises à jour
 
 Chaque `git push` sur la branche choisie redéploie automatiquement les deux projets.
+
+Si une version ajoute des tables (dossier `backend/alembic/versions`), relance `python init_db.py`
+avec l'URL de la base **avant** de déployer : Vercel ne le fait pas.
 
 ---
 

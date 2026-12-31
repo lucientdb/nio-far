@@ -58,6 +58,7 @@ def _job_dict(job: Job) -> dict:
             "nom": job.auteur.nom,
             "prenom": job.auteur.prenom,
             "avatar_url": job.auteur.avatar_url,
+            "is_verified": bool(job.auteur.is_verified),
         },
         "expire_le": job.expire_le.isoformat() if job.expire_le else None,
         "cree_le": job.cree_le.isoformat(),

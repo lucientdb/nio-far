@@ -8,7 +8,7 @@ export type Job = {
   lieu?: string;
   type_contrat?: string;
   est_actif: boolean;
-  auteur: { id: number; nom: string; prenom: string };
+  auteur: { id: number; nom: string; prenom: string; is_verified?: boolean };
   expire_le?: string;
   cree_le: string;
 };
