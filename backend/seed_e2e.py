@@ -1,9 +1,10 @@
-"""Crée les comptes de test utilisés par les tests end-to-end (Playwright).
+"""Crée les comptes et contenus de test utilisés par les tests end-to-end (Playwright).
 
 Usage : python seed_e2e.py    (après python init_db.py)
-Idempotent : ne recrée pas un compte déjà présent.
+Idempotent : ne recrée pas un compte ou un contenu déjà présent.
 """
 from database import SessionLocal
+from models import AnnuaireService, Job
 from models.user import User, UserRole
 from core.security import hash_password
 
@@ -25,6 +26,15 @@ def main() -> None:
                 est_actif=True, email_verified=True,
                 is_verified=role in (UserRole.expert, UserRole.admin),
             ))
+        db.commit()
+        # Contenus publics lus par les tests hors ligne
+        if not db.query(AnnuaireService).filter(AnnuaireService.nom == "Service E2E").first():
+            db.add(AnnuaireService(
+                nom="Service E2E", categorie="sante", description="Fiche de test hors ligne", villes="Dakar",
+            ))
+        if not db.query(Job).filter(Job.titre == "Offre E2E").first():
+            auteur = db.query(User).filter(User.email == "admin@example.com").one()
+            db.add(Job(titre="Offre E2E", entreprise="Entreprise E2E", description="Offre de test", user_id=auteur.id))
         db.commit()
         print("Comptes e2e prêts.")
     finally:
