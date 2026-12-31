@@ -5,15 +5,18 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
+  CalendarDays,
   Clock,
   Heart,
   MessageCircle,
   Mic,
+  Newspaper,
   ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import ALaUne from "@/components/editorial/ALaUne";
 import { getPublicStats, type PublicStats } from "@/services/stats";
 import { getJobs, type Job } from "@/services/jobs";
 import { getPodcasts, type Podcast } from "@/services/podcasts";
@@ -34,6 +37,8 @@ const rubriquesBase: Array<{
   { href: "/emploi", icon: Briefcase, label: "Emploi & opportunités", desc: "Offres adaptées, stages, bénévolat.", countKey: "jobs_count", countSuffix: "offres", color: "amber" },
   { href: "/temoignages", icon: Heart, label: "Témoignages", desc: "Parcours réels et histoires inspirantes.", countKey: "temoignages_count", countSuffix: "histoires", color: "rose" },
   { href: "/education", icon: BookOpen, label: "Éducation & experts", desc: "Guides pratiques et experts à contacter.", countKey: "experts_count", countSuffix: "experts", color: "blue" },
+  { href: "/agenda", icon: CalendarDays, label: "Agenda", desc: "Formations, ateliers et rencontres accessibles.", countKey: "evenements_count", countSuffix: "à venir", color: "emerald" },
+  { href: "/articles", icon: Newspaper, label: "Articles", desc: "Actualités, droits et conseils pratiques.", countKey: "articles_count", countSuffix: "articles", color: "blue" },
   { href: "/profil", icon: Users, label: "Mon profil", desc: "Vos publications et vos informations personnelles.", color: "emerald" },
   { href: "/services", icon: ShieldCheck, label: "Services & droits", desc: "Aides de l'État, centres spécialisés, associations et ONG.", color: "green" },
 ];
@@ -66,6 +71,8 @@ const EMPTY_STATS: PublicStats = {
   ressources_count: 0,
   services_count: 0,
   photos_count: 0,
+  evenements_count: 0,
+  articles_count: 0,
 };
 
 function formatNum(n: number) {
@@ -74,7 +81,8 @@ function formatNum(n: number) {
 
 /** Le compteur d'une rubrique, ou null s'il n'y a rien à compter (on n'affiche pas « 0 offre »). */
 function rubriqueCount(stats: PublicStats, r: (typeof rubriquesBase)[number]): string | null {
-  const n = r.countKey ? stats[r.countKey] : 0;
+  // ?? 0 : une copie hors ligne plus ancienne peut ne pas avoir les compteurs récents
+  const n = (r.countKey && stats[r.countKey]) ?? 0;
   if (!n) return null;
   const suffix = n === 1 ? r.countSuffix?.replace(/s$/, "") : r.countSuffix;
   return `${formatNum(n)} ${suffix ?? ""}`.trim();
@@ -284,6 +292,8 @@ export default function HomePage() {
           })}
         </div>
       </section>
+
+      <ALaUne />
 
       {/* ===== PODCAST + TÉMOIGNAGE ===== */}
       <section className="bg-gray-50 border-y border-gray-100 py-14">

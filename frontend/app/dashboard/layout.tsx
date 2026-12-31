@@ -5,28 +5,34 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getStoredUser, ROLE_LABELS } from "@/lib/auth";
 import {
-  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, FileText
+  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, FileText, CalendarDays
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
+const PUBLICATIONS = { href: "/dashboard/publications", label: "Agenda et articles", icon: CalendarDays };
+
 const navByRole: Record<string, { href: string; label: string; icon: typeof LayoutDashboard }[]> = {
   admin: [
     { href: "/dashboard/admin", label: "Gérer le contenu", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/medias", label: "Podcasts & médias", icon: Mic },
     { href: "/forum", label: "Forum", icon: MessageSquare },
   ],
   expert: [
     { href: "/dashboard/expert", label: "Mes forums", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/forum", label: "Forum public", icon: MessageSquare },
     { href: "/dashboard/candidatures", label: "Mes candidatures", icon: FileText },
   ],
   entreprise: [
     { href: "/dashboard/recruteur", label: "Mes offres", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/emploi", label: "Voir les offres", icon: Briefcase },
   ],
   ong: [
     { href: "/dashboard/recruteur", label: "Mes offres", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/emploi", label: "Voir les offres", icon: Briefcase },
   ],
   user: [

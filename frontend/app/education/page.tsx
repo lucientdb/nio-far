@@ -10,6 +10,7 @@ import {
 import { getRessources, type Ressource as ApiRessource } from "@/services/ressources";
 import { getExperts, type Expert as ApiExpert } from "@/services/experts";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 
 // ---- Types ----
 type Ressource = {
@@ -371,6 +372,8 @@ export default function EducationPage() {
   const [onglet, setOnglet] = useState<"ressources" | "experts">("ressources");
   const [recherche, setRecherche] = useState("");
   const [categorieActive, setCategorieActive] = useState("toutes");
+  useParametreUrl("q", setRecherche);
+  useParametreUrl("onglet", (o) => { if (o === "experts") setOnglet("experts"); });
   const [disponiblesOnly, setDisponiblesOnly] = useState(false);
   const [expertSelectionne, setExpertSelectionne] = useState<Expert | null>(null);
   const [villeExperte, setVilleExperte] = useState("Toutes");

@@ -11,7 +11,7 @@
  * Pour une nouvelle lecture publique : l'ajouter à DONNEES avec la liste des champs à garder.
  * Si ces listes changent, augmenter VERSION : l'ancien contenu est alors effacé.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PREFIXE = "niofar-";
 const CACHE_PAGES = `${PREFIXE}pages-${VERSION}`;
 const CACHE_FICHIERS = `${PREFIXE}fichiers-${VERSION}`;
@@ -42,7 +42,7 @@ const DONNEES = {
   ],
   "/api/stats/public": [
     "users_count", "posts_count", "jobs_count", "temoignages_count", "experts_count", "podcasts_count",
-    "forums_count", "ressources_count", "services_count", "photos_count",
+    "forums_count", "ressources_count", "services_count", "photos_count", "evenements_count", "articles_count",
   ],
 };
 

@@ -1,11 +1,12 @@
 "use client";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { getJobs, type Job } from "@/services/jobs";
+import { getJob, getJobs, type Job } from "@/services/jobs";
 import { getStoredUser, isAuthenticated } from "@/lib/auth";
 import FormulaireCandidature from "@/components/candidatures/FormulaireCandidature";
 import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import {
   Search, MapPin, Briefcase, Clock, ChevronRight,
   X, ArrowRight, CheckCircle, Bookmark,
@@ -332,6 +333,11 @@ export default function EmploiPage() {
     teletravail: null,
     handicap: "Tous",
     secteur: "Tous",
+  });
+
+  // /emploi?offre=12 ouvre directement cette offre (liens de la recherche globale)
+  useParametreUrl("offre", (id) => {
+    getJob(Number(id)).then((j) => setOffreSelectionnee(jobToOffre(j, 0))).catch(() => {});
   });
 
   useEffect(() => {

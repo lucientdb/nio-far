@@ -7,6 +7,7 @@ import {
   MapPin, Phone, Mail, ExternalLink, CheckCircle,
   Clock, Filter, AlertCircle, Heart, Loader2,
 } from "lucide-react";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import type { LucideIcon } from "lucide-react";
 import { getAnnuaireServices, type AnnuaireService } from "@/services/annuaire";
 import { useClickOutside } from "@/hooks/useClickOutside";
@@ -370,6 +371,7 @@ export default function ServicesPage() {
   const [serviceSelectionne, setServiceSelectionne] = useState<Service | null>(null);
   const [categorieActive, setCategorieActive] = useState("tous");
   const [recherche, setRecherche] = useState("");
+  useParametreUrl("q", setRecherche);
   const [gratuitsOnly, setGratuitsOnly] = useState(false);
   const [villeActive, setVilleActive] = useState("Toutes");
 
