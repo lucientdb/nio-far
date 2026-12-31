@@ -4,7 +4,7 @@ from database import get_db
 from models import User, Job
 from models.user import UserRole
 from core.deps import get_current_user
-from core.permissions import require_roles, JOB_POSTER_ROLES, has_role
+from core.permissions import require_roles, JOB_POSTER_ROLES, has_role, peut_recevoir_cv
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -58,7 +58,7 @@ def _job_dict(job: Job) -> dict:
             "nom": job.auteur.nom,
             "prenom": job.auteur.prenom,
             "avatar_url": job.auteur.avatar_url,
-            "is_verified": bool(job.auteur.is_verified),
+            "is_verified": peut_recevoir_cv(job.auteur),
         },
         "expire_le": job.expire_le.isoformat() if job.expire_le else None,
         "cree_le": job.cree_le.isoformat(),

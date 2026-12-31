@@ -1,7 +1,8 @@
 """
 Candidatures aux offres d'emploi, avec CV.
 
-Un CV n'est lisible que par deux personnes : le candidat et l'auteur de l'offre.
+Un CV n'est lisible que par deux personnes : le candidat et l'auteur de l'offre, si
+celui-ci est un recruteur vérifié. Retirer la vérification coupe l'accès aussitôt.
 Les administrateurs n'y ont pas accès. Toute autre personne reçoit un 404, pour ne
 pas révéler qu'une candidature existe.
 """
@@ -20,7 +21,7 @@ from core.cv_storage import (
     CV_MEDIA_TYPES, MAX_CV_SIZE, CVIllisible, CVInvalide, chiffrer, dechiffrer, detecter_type,
 )
 from core.deps import get_current_user
-from core.permissions import JOB_POSTER_ROLES, require_roles
+from core.permissions import JOB_POSTER_ROLES, peut_recevoir_cv, require_roles
 from core.rate_limit import rate_limiter
 from database import get_db
 from models import Candidature, Job, Notification, User
@@ -86,7 +87,7 @@ def _get_visible(db: Session, candidature_id: int, user: User) -> Candidature:
 
 
 def _est_recruteur(c: Candidature, user: User) -> bool:
-    return c.job.user_id == user.id and user.role in JOB_POSTER_ROLES
+    return c.job.user_id == user.id and peut_recevoir_cv(user)
 
 
 def _nom_fichier(c: Candidature) -> str:
@@ -118,6 +119,11 @@ def postuler(
         raise HTTPException(status_code=400, detail="Cette offre n'accepte plus de candidatures.")
     if job.user_id == current_user.id:
         raise HTTPException(status_code=400, detail="Vous êtes l'auteur de cette offre.")
+    if not peut_recevoir_cv(job.auteur):
+        raise HTTPException(
+            status_code=403,
+            detail="Ce recruteur n'est pas encore vérifié par Nio Far : il ne peut pas recevoir de CV.",
+        )
     if db.query(Candidature.id).filter_by(job_id=job.id, user_id=current_user.id).first():
         raise HTTPException(status_code=409, detail="Vous avez déjà postulé à cette offre.")
 
@@ -180,6 +186,11 @@ def candidatures_recues(
     db: Session = Depends(get_db),
 ):
     """Candidatures aux offres de la personne connectée (et seulement les siennes)."""
+    if not peut_recevoir_cv(current_user):
+        raise HTTPException(
+            status_code=403,
+            detail="Votre compte doit être vérifié par Nio Far avant de recevoir des candidatures.",
+        )
     _purger_cv_expires(db)
     query = (
         db.query(Candidature)

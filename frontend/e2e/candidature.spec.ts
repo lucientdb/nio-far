@@ -13,7 +13,22 @@ async function connexion(page: Page, email: string) {
   await expect(page).not.toHaveURL(/\/connexion$/, { timeout: 15000 });
 }
 
-test("postuler avec un CV, réponse du recruteur, puis retrait", async ({ page, browser }) => {
+test("recruteur vérifié par un admin, candidature avec CV, réponse, puis retrait", async ({ page, browser }) => {
+  test.setTimeout(60000);
+  const contexteAdmin = await browser.newContext();
+  const admin = await contexteAdmin.newPage();
+  await connexion(admin, "admin@example.com");
+  const ouvrirVerifications = async () => {
+    await admin.goto("/dashboard/admin");
+    await admin.getByRole("button", { name: "Vérifications" }).click();
+    await expect(admin.getByText("Chargement…")).toHaveCount(0);
+  };
+  const retirerVerif = admin.getByRole("button", { name: /retirer la vérification.*recruteur@example\.com/i });
+  const verifier = admin.getByRole("button", { name: /^vérifier.*recruteur@example\.com/i });
+  await ouvrirVerifications();
+  if (await retirerVerif.count()) await retirerVerif.click();
+  await expect(verifier).toBeVisible();
+
   await connexion(page, "alice@example.com");
 
   // Repart d'un état propre si un essai précédent a échoué en route
@@ -29,8 +44,15 @@ test("postuler avec un CV, réponse du recruteur, puis retrait", async ({ page, 
   await page.goto("/emploi");
   await page.getByRole("button", { name: "Assistant administratif E2E" }).click();
   const modal = page.getByRole("dialog");
-  await modal.getByRole("button", { name: /postuler avec mon cv/i }).click();
-  await expect(modal.getByText(/n'a pas vérifié ce recruteur/i)).toBeVisible();
+  const boutonPostuler = modal.getByRole("button", { name: /postuler avec mon cv/i });
+  await expect(modal.getByText(/n'a pas encore vérifié ce recruteur/i)).toBeVisible();
+  await expect(boutonPostuler).toHaveCount(0);
+
+  await verifier.click();
+  await expect(retirerVerif).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Assistant administratif E2E" }).click();
+  await boutonPostuler.click();
 
   // Mauvais format refusé avant l'envoi
   await modal.getByLabel(/votre cv/i).setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") });

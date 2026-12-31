@@ -62,7 +62,9 @@ serveur à l'inscription **et** au changement de mot de passe.
 ### 8. CV des candidats (`core/cv_storage.py`, `routers/candidatures.py`)
 - **Stockage** : chiffré (AES-256-GCM) dans la base, jamais sur Cloudinary ni dans `/static`.
   Clé : `CV_ENCRYPTION_KEY`, sinon dérivée de `SECRET_KEY`.
-- **Accès** : le candidat et l'auteur de l'offre seulement. Les autres, admins compris, reçoivent `404`.
+- **Accès** : le candidat et l'auteur de l'offre seulement, si ce recruteur est vérifié
+  (`peut_recevoir_cv`) ; retirer la vérification coupe l'accès aussitôt. Un admin vérifie un compte
+  dans son espace, onglet « Vérifications ». Les autres, admins compris, reçoivent `404`.
 - **Fichier** : PDF ou DOCX d'après le contenu réel, 3 Mo max ; macros et PDF contenant du JavaScript
   visible refusés. Ce contrôle n'est pas un antivirus. Le fichier est toujours téléchargé, jamais affiché.
 - **Conservation** : effacé après `CV_RETENTION_DAYS` (180 jours), au retrait de la candidature, ou à
