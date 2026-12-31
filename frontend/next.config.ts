@@ -22,6 +22,7 @@ const CSP = [
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://inquiry.withpersona.com",
   "connect-src 'self' https://api.web3forms.com https://api.cloudinary.com",
   "form-action 'self' https://api.web3forms.com",
+  "upgrade-insecure-requests",
 ].join("; ");
 
 const SECURITY_HEADERS = [
