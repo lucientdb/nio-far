@@ -10,7 +10,7 @@ export default function ConfidentialitePage() {
   return (
     <LegalPage
       titre="Politique de confidentialité"
-      miseAJour="19 décembre 2026"
+      miseAJour="31 décembre 2026"
       intro={
         <p>
           Nio Far est une plateforme d&apos;inclusion pour les personnes en situation de handicap au Sénégal. Nous
@@ -42,6 +42,7 @@ export default function ConfidentialitePage() {
                 <li><strong>Contenus</strong> : publications, commentaires, témoignages, offres d&apos;emploi, messages privés.</li>
                 <li><strong>Formulaire de contact</strong> : nom, e-mail et message, utilisés seulement pour vous répondre.</li>
                 <li><strong>Données techniques</strong> : jetons de connexion gardés dans votre navigateur pour rester connecté. Nous n&apos;utilisons ni publicité ni traceur publicitaire.</li>
+                <li><strong>Consultation hors ligne</strong> : votre navigateur garde une copie des pages et des listes publiques (services, formations, offres d&apos;emploi sans le nom de la personne qui publie). Vos messages, votre profil et vos candidatures n&apos;y sont jamais enregistrés.</li>
               </ul>
             </>
           ),
