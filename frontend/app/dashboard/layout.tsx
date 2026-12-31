@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getStoredUser, ROLE_LABELS } from "@/lib/auth";
 import {
-  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, CalendarDays
+  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, FileText, CalendarDays
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
     { href: "/dashboard/expert", label: "Mes forums", icon: LayoutDashboard },
     PUBLICATIONS,
     { href: "/forum", label: "Forum public", icon: MessageSquare },
+    { href: "/dashboard/candidatures", label: "Mes candidatures", icon: FileText },
   ],
   entreprise: [
     { href: "/dashboard/recruteur", label: "Mes offres", icon: LayoutDashboard },
@@ -36,6 +37,7 @@ const navByRole: Record<string, { href: string; label: string; icon: typeof Layo
   ],
   user: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
+    { href: "/dashboard/candidatures", label: "Mes candidatures", icon: FileText },
     { href: "/forum", label: "Forum", icon: MessageSquare },
     { href: "/emploi", label: "Emploi", icon: Briefcase },
   ],

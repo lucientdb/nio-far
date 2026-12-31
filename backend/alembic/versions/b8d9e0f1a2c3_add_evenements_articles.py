@@ -1,14 +1,14 @@
 """add evenements and articles tables
 
 Revision ID: b8d9e0f1a2c3
-Revises: f2a3b4c5d6e7
+Revises: a7c8d9e0f1b2
 Create Date: 2026-12-31
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "b8d9e0f1a2c3"
-down_revision = "f2a3b4c5d6e7"
+down_revision = "a7c8d9e0f1b2"
 branch_labels = None
 depends_on = None
 

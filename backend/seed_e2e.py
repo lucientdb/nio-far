@@ -14,6 +14,7 @@ ACCOUNTS = [
     ("alice@example.com", UserRole.user, "Password123"),
     ("admin@example.com", UserRole.admin, "Password123"),
     ("ong@example.com", UserRole.ong, "Password123"),
+    ("recruteur@example.com", UserRole.entreprise, "Password123"),
 ]
 
 
@@ -52,6 +53,10 @@ def main() -> None:
                 is_verified=role in (UserRole.expert, UserRole.admin),
             ))
         db.commit()
+        recruteur = db.query(User).filter(User.email == "recruteur@example.com").one()
+        if not db.query(Job).filter(Job.user_id == recruteur.id).first():
+            db.add(Job(titre="Assistant administratif E2E", entreprise="Entreprise E2E",
+                       description="Offre de test.", lieu="Dakar", type_contrat="CDI", user_id=recruteur.id))
         # Contenus publics lus par les tests hors ligne
         if not db.query(AnnuaireService).filter(AnnuaireService.nom == "Service E2E").first():
             db.add(AnnuaireService(
