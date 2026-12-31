@@ -55,3 +55,12 @@ button, a, [role="button"] {
 nav a, .nav-link {
   min-height: 36px;
 }
+
+/* ===== LECTEUR D'ÉCRAN : passage lu à voix haute ===== */
+[data-lecture-en-cours] {
+  outline: 3px solid #047857;
+  outline-offset: 4px;
+  border-radius: 4px;
+  background-color: #fef9c3;
+  color: #111;
+}

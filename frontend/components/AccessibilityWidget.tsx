@@ -1,7 +1,9 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { Accessibility, ZoomIn, ZoomOut, Sun, Type, X } from "lucide-react";
+import { Accessibility, ZoomIn, ZoomOut, Sun, Type, X, Volume2, Play } from "lucide-react";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { lirePage, reglerPreferences, syntheseDisponible, useVoix } from "@/lib/voix/parole";
+import type { ActionAffichage } from "@/lib/voix/commandes";
 
 type A11ySettings = {
   fontSize: "normal" | "large" | "xlarge";
@@ -20,6 +22,7 @@ export default function AccessibilityWidget() {
   const [settings, setSettings] = useState<A11ySettings>(defaults);
   const [showTooltip, setShowTooltip] = useState(false);
   const [typedChars, setTypedChars] = useState(0);
+  const lecteur = useVoix((v) => v.prefs.lecteur);
 
   const textChars = "Personnalise l'affichage".split("");
   
@@ -87,14 +90,33 @@ export default function AccessibilityWidget() {
     }
   }, [settings]);
 
-  const cycleFontSize = (dir: "up" | "down") => {
+  const cycleFontSize = useCallback((dir: "up" | "down") => {
     const sizes: A11ySettings["fontSize"][] = ["normal", "large", "xlarge"];
-    const idx = sizes.indexOf(settings.fontSize);
-    const next = dir === "up"
-      ? Math.min(idx + 1, sizes.length - 1)
-      : Math.max(idx - 1, 0);
-    setSettings(s => ({ ...s, fontSize: sizes[next] }));
-  };
+    setSettings(s => {
+      const idx = sizes.indexOf(s.fontSize);
+      const next = dir === "up"
+        ? Math.min(idx + 1, sizes.length - 1)
+        : Math.max(idx - 1, 0);
+      return { ...s, fontSize: sizes[next] };
+    });
+  }, []);
+
+  // Réglages demandés à l'assistant vocal
+  useEffect(() => {
+    const surDemande = (e: Event) => {
+      const action = (e as CustomEvent<ActionAffichage>).detail;
+      if (action === "agrandir") cycleFontSize("up");
+      else if (action === "reduire") cycleFontSize("down");
+      else if (action === "reinitialiser") setSettings(defaults);
+      else if (action === "contraste-on" || action === "contraste-off") {
+        setSettings(s => ({ ...s, highContrast: action === "contraste-on" }));
+      } else {
+        setSettings(s => ({ ...s, letterSpacing: action === "espacement-on" }));
+      }
+    };
+    window.addEventListener("niofar-affichage", surDemande);
+    return () => window.removeEventListener("niofar-affichage", surDemande);
+  }, [cycleFontSize]);
 
   const fontLabel = {
     normal: "Normal (17px)",
@@ -153,7 +175,7 @@ export default function AccessibilityWidget() {
           ref={widgetRef}
           role="dialog"
           aria-label="Options d'accessibilité"
-          className="fixed bottom-24 right-6 z-50 bg-white border border-gray-200 rounded-2xl shadow-2xl w-72 overflow-hidden"
+          className="fixed bottom-24 right-6 z-50 bg-white border border-gray-200 rounded-2xl shadow-2xl w-72 max-h-[calc(100dvh-8rem)] overflow-y-auto"
         >
           {/* En-tête */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50">
@@ -249,6 +271,38 @@ export default function AccessibilityWidget() {
                 <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.letterSpacing ? "translate-x-6" : "translate-x-0"}`} />
               </button>
             </div>
+
+            {/* Lecteur d'écran */}
+            {syntheseDisponible() && (
+              <div className="border-t border-gray-100 pt-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Volume2 size={16} className="text-gray-500 flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">Lecteur d&apos;écran</p>
+                      <p className="text-xs text-gray-500">Lit ce que vous survolez, touchez ou atteignez au clavier</p>
+                    </div>
+                  </div>
+                  <button
+                    role="switch"
+                    aria-checked={lecteur}
+                    onClick={() => reglerPreferences({ lecteur: !lecteur })}
+                    aria-label="Activer le lecteur d'écran"
+                    className={`relative w-12 h-6 flex-shrink-0 rounded-full transition-colors ${lecteur ? "bg-gray-900" : "bg-gray-200"}`}
+                  >
+                    <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${lecteur ? "translate-x-6" : "translate-x-0"}`} />
+                  </button>
+                </div>
+                <button
+                  onClick={() => { setOpen(false); lirePage(); }}
+                  className="mt-4 w-full gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 transition-colors"
+                >
+                  <Play size={16} aria-hidden="true" />
+                  Lire cette page
+                </button>
+                <p className="mt-2 text-xs text-gray-500">Raccourci : Alt + L. Échap pour arrêter.</p>
+              </div>
+            )}
 
             {/* Reset */}
             <button

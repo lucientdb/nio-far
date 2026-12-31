@@ -25,11 +25,12 @@ const CSP = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Micro : réservé à notre propre site (assistant vocal), jamais aux contenus intégrés.
 const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "geolocation=(), microphone=(), camera=()" },
+  { key: "Permissions-Policy", value: "geolocation=(), microphone=(self), camera=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "Content-Security-Policy", value: CSP },
 ];

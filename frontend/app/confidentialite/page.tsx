@@ -10,7 +10,7 @@ export default function ConfidentialitePage() {
   return (
     <LegalPage
       titre="Politique de confidentialité"
-      miseAJour="19 décembre 2026"
+      miseAJour="31 décembre 2026"
       intro={
         <p>
           Nio Far est une plateforme d&apos;inclusion pour les personnes en situation de handicap au Sénégal. Nous
@@ -76,6 +76,15 @@ export default function ConfidentialitePage() {
               <li><strong>Les autres membres</strong> voient votre nom, votre photo, votre rôle et vos publications. Votre e-mail et votre type de handicap restent privés.</li>
               <li><strong>Les modérateurs et administrateurs</strong> de Nio Far, uniquement pour la modération et le support.</li>
               <li><strong>Nos prestataires techniques</strong>, qui hébergent ou acheminent les données pour notre compte (hébergement du site et de la base de données, envoi d&apos;e-mails, stockage des photos, formulaire de contact). Certains sont situés hors du Sénégal ; nous les choisissons pour leurs garanties de sécurité, conformément aux règles de la loi sur les transferts de données.</li>
+            </ul>
+          ),
+        },
+        {
+          titre: "Micro et lecture à voix haute",
+          contenu: (
+            <ul>
+              <li><strong>Assistant vocal (facultatif)</strong> : le micro ne s&apos;ouvre que si vous l&apos;activez. Votre voix est transformée en texte par le service de votre navigateur (par exemple Google, Apple ou Microsoft), selon ses propres règles. Nio Far ne reçoit et ne conserve aucun enregistrement. Vous pouvez aussi écrire vos commandes, sans micro.</li>
+              <li><strong>Lecteur d&apos;écran</strong> : la lecture utilise en priorité une voix installée sur votre appareil. S&apos;il n&apos;en existe pas en français, une voix en ligne de votre navigateur peut lire les pages publiques, mais jamais la messagerie, le profil ni les espaces personnels.</li>
             </ul>
           ),
         },
