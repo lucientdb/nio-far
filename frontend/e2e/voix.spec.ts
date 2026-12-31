@@ -46,7 +46,7 @@ async function ecrireCommande(page: Page, texte: string) {
 test.describe("Lecteur d'écran", () => {
   test("lit la page, met en pause, reprend et s'arrête", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/conditions");
+    await page.goto("/conditions", { waitUntil: "networkidle" });
     await page.evaluate(() => { (window as any).__auto = false; });
     await page.keyboard.press("Alt+KeyL");
     await expect(page.getByRole("group", { name: "Lecture de la page" })).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("Lecteur d'écran", () => {
 
   test("lit toute la page jusqu'au bout, titre compris", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/conditions");
+    await page.goto("/conditions", { waitUntil: "networkidle" });
     const titre = (await page.locator("#main-content h1").innerText()).trim();
     await page.keyboard.press("Alt+KeyL");
     await expect.poll(async () => (await dit(page)).length).toBeGreaterThan(10);
@@ -74,7 +74,7 @@ test.describe("Lecteur d'écran", () => {
 
   test("annonce les champs sans jamais dire leur contenu", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/connexion");
+    await page.goto("/connexion", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Ouvrir les options d'accessibilité" }).click();
     await page.getByRole("switch", { name: "Activer le lecteur d'écran" }).click();
     await page.locator('main input[type="email"]').fill("secret@example.com");
@@ -88,7 +88,7 @@ test.describe("Lecteur d'écran", () => {
 
   test("ne confie pas une page personnelle à une voix en ligne", async ({ page }) => {
     await simulerVoix(page, false);
-    await page.goto("/connexion");
+    await page.goto("/connexion", { waitUntil: "networkidle" });
     await expect(page.locator("#main-content h1")).toBeVisible();
     await page.keyboard.press("Alt+KeyL");
     await expect(page.getByText(/pas de voix française installée/)).toBeVisible();
@@ -98,13 +98,13 @@ test.describe("Lecteur d'écran", () => {
 
 test.describe("Assistant vocal", () => {
   test("le micro n'est permis que pour notre site", async ({ page }) => {
-    const resp = await page.goto("/");
+    const resp = await page.goto("/", { waitUntil: "networkidle" });
     expect(resp?.headers()["permissions-policy"]).toContain("microphone=(self)");
   });
 
   test("n'ouvre pas le micro sans accord, puis navigue à la voix", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Assistant vocal", exact: true }).click();
     expect(await page.evaluate(() => (window as any).__ecoutes ?? 0)).toBe(0);
     await page.getByRole("button", { name: "Activer le micro" }).click();
@@ -115,16 +115,16 @@ test.describe("Assistant vocal", () => {
 
   test("remplit la recherche d'une autre page", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await ouvrirMicro(page);
-    await parler(page, "cherche transport dans les services");
-    await expect(page).toHaveURL(/\/services$/);
-    await expect(page.locator("#main-content input").first()).toHaveValue("transport");
+    await parler(page, "cherche comptable dans les offres");
+    await expect(page).toHaveURL(/\/emploi$/);
+    await expect(page.locator("#main-content input").first()).toHaveValue("comptable");
   });
 
   test("rouvre le micro après une commande en écoute continue", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await ouvrirMicro(page);
     await page.getByLabel(/Garder le micro ouvert/).check();
     await parler(page, "agrandis le texte");
@@ -134,7 +134,7 @@ test.describe("Assistant vocal", () => {
 
   test("dicte dans un champ, mais jamais dans un mot de passe", async ({ page }) => {
     await simulerVoix(page);
-    await page.goto("/connexion");
+    await page.goto("/connexion", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Assistant vocal", exact: true }).click();
     await ecrireCommande(page, "clique sur email");
     await expect(page.locator('main input[type="email"]')).toBeFocused();
@@ -147,8 +147,10 @@ test.describe("Assistant vocal", () => {
   });
 
   test("demande confirmation avant la déconnexion", async ({ page }) => {
+    // Session factice : le vrai serveur la refuserait et déconnecterait tout seul.
+    await page.route("**/api/**", (r) => r.abort());
     await simulerVoix(page);
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => {
       localStorage.setItem("token", "x");
       localStorage.setItem("user", JSON.stringify({ id: 1, nom: "T", prenom: "E", email: "e@example.com", role: "user" }));

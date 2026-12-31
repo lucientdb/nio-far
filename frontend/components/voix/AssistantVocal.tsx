@@ -174,6 +174,11 @@ export default function AssistantVocal() {
         }
         remplir(champ, c.texte);
         champ.scrollIntoView({ block: "center" });
+        if (c.destination) {
+          // Une rubrique sans contenu retire sa recherche une fois chargée : ne pas annoncer de résultats.
+          await new Promise((r) => setTimeout(r, 800));
+          if (!champ.isConnected) return { texte: `La rubrique ${c.destination.nom} est vide pour le moment.` };
+        }
         return { texte: `Je cherche : ${c.texte}. Dites « lis la page » pour entendre les résultats.` };
       }
       case "ecrire":
