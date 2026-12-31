@@ -34,7 +34,7 @@ class RessourceCreate(BaseModel):
 @router.get("/")
 def list_ressources(
     skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(100, ge=1, le=100),
     categorie: Optional[str] = None,
     db: Session = Depends(get_db),
 ):

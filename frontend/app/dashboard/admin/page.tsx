@@ -1,6 +1,7 @@
 "use client";
 
 import AuthGuard from "@/components/AuthGuard";
+import VerificationComptes from "@/components/admin/VerificationComptes";
 import AdminField, { inputClass, selectClass, textareaClass } from "@/components/admin/AdminField";
 import { useEffect, useState } from "react";
 import { getDashboard, type DashboardData } from "@/services/dashboard";
@@ -11,10 +12,10 @@ import { getPhotos, createPhoto, deletePhoto, type Photo } from "@/services/phot
 import { getExperts, createExpert, deleteExpert, type Expert } from "@/services/experts";
 import {
   Users, MessageSquare, Mic, Briefcase, Plus, Trash2,
-  BookOpen, Building2, Camera, GraduationCap, CheckCircle, HelpCircle
+  BookOpen, Building2, Camera, GraduationCap, CheckCircle, HelpCircle, ShieldCheck
 } from "lucide-react";
 
-type Tab = "podcasts" | "guides" | "services" | "photos" | "experts";
+type Tab = "verifications" | "podcasts" | "guides" | "services" | "photos" | "experts";
 
 const TABS: { id: Tab; label: string; icon: typeof Mic; desc: string; tip: string }[] = [
   { id: "podcasts", label: "Podcasts & vidéos", icon: Mic, desc: "Publier des épisodes audio ou vidéo", tip: "🎧 Ajoutez ici les enregistrements audio ou vidéo de vos émissions. Ils seront visibles sur la page Médias du site." },
@@ -22,6 +23,7 @@ const TABS: { id: Tab; label: string; icon: typeof Mic; desc: string; tip: strin
   { id: "services", label: "Annuaire services", icon: Building2, desc: "ANPPH, FAIS, centres de santé...", tip: "🏢 Référencez les organismes utiles aux personnes handicapées : institutions, centres de santé, aides juridiques..." },
   { id: "photos", label: "Galerie photos", icon: Camera, desc: "Images pour la page Médias", tip: "📸 Ajoutez des photos d’événements ou d’activités. Elles s’afficheront dans la galerie de la page Médias." },
   { id: "experts", label: "Experts", icon: GraduationCap, desc: "Médecins, avocats, spécialistes...", tip: "👨‍⚕️ Ajoutez les coordonnées d’experts (médecins, avocats, éducateurs). Ils seront visibles dans l’annuaire." },
+  { id: "verifications", label: "Vérifications", icon: ShieldCheck, desc: "Vérifier les entreprises, ONG et experts", tip: "Vérifiez qu'une organisation existe vraiment (appel, site officiel, NINEA) avant de valider : elle pourra ensuite recevoir les CV des candidats." },
 ];
 
 const CATEGORIES_GUIDES = [
@@ -206,6 +208,8 @@ export default function AdminDashboard() {
         <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 mb-6 leading-relaxed">
           {TABS.find((t) => t.id === tab)?.tip}
         </p>
+
+        {tab === "verifications" && <VerificationComptes />}
 
         {/* ===== PODCASTS ===== */}
         {tab === "podcasts" && (

@@ -59,6 +59,19 @@ une image JPEG/PNG/GIF/WEBP, indépendamment du `Content-Type` déclaré.
 `validate_password_strength()` (≥ 8 caractères, une lettre, un chiffre) appliquée côté
 serveur à l'inscription **et** au changement de mot de passe.
 
+### 8. CV des candidats (`core/cv_storage.py`, `routers/candidatures.py`)
+- **Stockage** : chiffré (AES-256-GCM) dans la base, jamais sur Cloudinary ni dans `/static`.
+  Clé : `CV_ENCRYPTION_KEY`, sinon dérivée de `SECRET_KEY`.
+- **Accès** : le candidat et l'auteur de l'offre seulement, si ce recruteur est vérifié
+  (`peut_recevoir_cv`) ; retirer la vérification coupe l'accès aussitôt. Un admin vérifie un compte
+  dans son espace, onglet « Vérifications ». Les autres, admins compris, reçoivent `404`.
+- **Fichier** : PDF ou DOCX d'après le contenu réel, 3 Mo max ; macros et PDF contenant du JavaScript
+  visible refusés. Ce contrôle n'est pas un antivirus. Le fichier est toujours téléchargé, jamais affiché.
+- **Conservation** : effacé après `CV_RETENTION_DAYS` (180 jours), au retrait de la candidature, ou à
+  la suppression de l'offre ou du compte. L'effacement par durée se fait au passage suivant sur
+  `/api/candidatures` (pas de tâche planifiée).
+- Réponses en `Cache-Control: no-store`.
+
 ## Tests
 
 Suite `backend/tests/` (38 tests) : authentification & JWT, contrôle d'accès par rôle,
@@ -74,3 +87,13 @@ bandit -r . -x ./tests,./alembic -ll     # analyse statique
 
 Intégration continue : `.github/workflows/ci.yml` rejoue tests + audit + bandit
 (avec PostgreSQL) et le build du frontend à chaque push et pull request.
+
+## Version hors ligne et données gardées sur l'appareil
+
+`frontend/public/sw.js` n'enregistre que ce qui figure dans ses listes : `PAGES` et `FICHES` (pages publiques)
+ainsi que `DONNEES` et `COLLECTIONS` (lectures publiques, champ par champ). L'agenda et les articles sont lus sans session,
+pour qu'un contenu en attente de validation, visible par son auteur ou un administrateur, ne reste pas sur l'appareil. Messages, profil, tableaux de bord, candidatures et CV,
+forum, témoignages et notifications ne sont jamais gardés, et aucun envoi n'est mis en attente sur l'appareil
+(téléphones partagés, cybercafés). Ne jamais ajouter une route personnelle à ces listes.
+`frontend/e2e/hors-ligne.spec.ts` contrôle le contenu réel des caches après la visite des pages privées.
+La déconnexion efface aussi le jeton de renouvellement, qui restait auparavant dans le navigateur.

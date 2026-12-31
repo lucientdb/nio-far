@@ -16,6 +16,8 @@ services:
         sync: false   # URL "Session pooler" de Supabase (voir DEPLOIEMENT.md)
       - key: SECRET_KEY
         generateValue: true
+      - key: CV_ENCRYPTION_KEY
+        generateValue: true
       - key: ALGORITHM
         value: HS256
       - key: ACCESS_TOKEN_EXPIRE_MINUTES

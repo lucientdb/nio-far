@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useEffect, useSyncExternalStore, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Camera, Edit3, CheckCircle, Upload, X, Mic,
@@ -24,6 +25,7 @@ type Publication = {
   likes: number;
   vues: number;
   liked: boolean;
+  statut: string;
   duree?: string;
   image?: string;
 };
@@ -335,6 +337,13 @@ function ModalPublication({
 }
 
 // ---- Modal certification ----
+const STATUTS: Record<string, { label: string; cls: string }> = {
+  approuve: { label: "Publié", cls: "bg-emerald-100 text-emerald-800" },
+  en_attente: { label: "En attente", cls: "bg-amber-100 text-amber-800" },
+  refuse: { label: "Refusé", cls: "bg-red-100 text-red-700" },
+  brouillon: { label: "Brouillon", cls: "bg-gray-100 text-gray-700" },
+};
+
 // ---- Carte publication ----
 function PublicationCard({
   pub,
@@ -361,6 +370,11 @@ function PublicationCard({
               }`}>
               {pub.type === "podcast" ? "Podcast" : "Article"}
             </span>
+            {STATUTS[pub.statut] && (
+              <span className={`text-xs font-black px-2.5 py-0.5 rounded-full ${STATUTS[pub.statut].cls}`}>
+                {STATUTS[pub.statut].label}
+              </span>
+            )}
             {pub.duree && (
               <span className="flex items-center gap-1 text-xs font-semibold text-gray-400">
                 <Clock size={11} /> {pub.duree}
@@ -391,9 +405,13 @@ function PublicationCard({
         <span className="flex items-center gap-1.5 text-sm font-semibold text-gray-300">
           <Eye size={15} /> {pub.vues.toLocaleString()}
         </span>
-        <button className="ml-auto flex items-center gap-1 text-sm font-black text-gray-400 hover:text-gray-900 opacity-0 group-hover:opacity-100 transition-all">
-          Lire <ChevronRight size={14} />
-        </button>
+        <Link
+          href={`/forum/post/${pub.id}`}
+          aria-label={`Lire : ${pub.titre}`}
+          className="ml-auto flex items-center gap-1 text-sm font-black text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          Lire <ChevronRight size={14} aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );
@@ -477,6 +495,7 @@ export default function ProfilPage() {
             likes: p.likes_count,
             vues: p.vues,
             liked: p.liked_by_me,
+            statut: p.statut,
           }))
         );
       })
@@ -722,7 +741,7 @@ export default function ProfilPage() {
                         ) : (
                           <span className="flex items-center gap-1.5 text-xs font-black px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                             <Shield size={13} className="text-blue-600" />
-                            🛡 Identité Vérifiée
+                            🛡 {user.verification_type === "admin" ? "Compte vérifié" : "Identité Vérifiée"}
                           </span>
                         )
                       ) : (
@@ -1251,6 +1270,8 @@ export default function ProfilPage() {
                       <span className="text-base font-black text-gray-900">
                         {user.verification_type === "email_pro"
                           ? "Email Professionnel"
+                          : user.verification_type === "admin"
+                          ? "Vérifié par l'équipe Nio Far"
                           : "Identité vérifiée (document à puce)"}
                       </span>
                     </div>
@@ -1303,7 +1324,7 @@ export default function ProfilPage() {
           onClose={() => setModalPublication(false)}
           onSuccess={() => {
             getMyPosts().then(posts => setPublications(posts.map(p => ({
-              id: p.id, type: "texte", titre: p.titre, contenu: p.contenu, date: new Date(p.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à"), likes: p.likes_count, vues: p.vues, liked: p.liked_by_me
+              id: p.id, type: "texte", titre: p.titre, contenu: p.contenu, date: new Date(p.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à"), likes: p.likes_count, vues: p.vues, liked: p.liked_by_me, statut: p.statut
             }))));
           }}
         />

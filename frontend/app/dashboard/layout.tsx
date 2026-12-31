@@ -5,31 +5,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getStoredUser, ROLE_LABELS } from "@/lib/auth";
 import {
-  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User
+  LayoutDashboard, MessageSquare, Briefcase, LogOut, Mic, User, FileText, CalendarDays
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 
+const PUBLICATIONS = { href: "/dashboard/publications", label: "Agenda et articles", icon: CalendarDays };
+
 const navByRole: Record<string, { href: string; label: string; icon: typeof LayoutDashboard }[]> = {
   admin: [
     { href: "/dashboard/admin", label: "Gérer le contenu", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/medias", label: "Podcasts & médias", icon: Mic },
     { href: "/forum", label: "Forum", icon: MessageSquare },
   ],
   expert: [
     { href: "/dashboard/expert", label: "Mes forums", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/forum", label: "Forum public", icon: MessageSquare },
+    { href: "/dashboard/candidatures", label: "Mes candidatures", icon: FileText },
   ],
   entreprise: [
     { href: "/dashboard/recruteur", label: "Mes offres", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/emploi", label: "Voir les offres", icon: Briefcase },
   ],
   ong: [
     { href: "/dashboard/recruteur", label: "Mes offres", icon: LayoutDashboard },
+    PUBLICATIONS,
     { href: "/emploi", label: "Voir les offres", icon: Briefcase },
   ],
   user: [
     { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
+    { href: "/dashboard/candidatures", label: "Mes candidatures", icon: FileText },
     { href: "/forum", label: "Forum", icon: MessageSquare },
     { href: "/emploi", label: "Emploi", icon: Briefcase },
   ],
@@ -99,7 +107,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </nav>
               <button
                 onClick={handleLogout}
-                className="mt-6 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50"
+                className="mt-6 w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50"
               >
                 <LogOut size={18} />
                 Déconnexion

@@ -21,6 +21,9 @@ PUBLIC_PREFIXES = (
     "/api/experts",
     "/api/annuaire-services",
     "/api/temoignages",
+    "/api/evenements",
+    "/api/articles",
+    "/api/recherche",
 )
 # Chemins personnels qui commencent comme un préfixe public
 PRIVATE_SUFFIXES = ("/me", "/me/", "/pending", "/pending/", "/admin", "/admin/", "/all", "/all/")

@@ -5,8 +5,9 @@ from sqlalchemy import func, select
 from database import get_db
 from models import (
     User, Post, Job, Temoignage, Expert, Podcast, Forum,
-    Ressource, AnnuaireService, Photo,
+    Ressource, AnnuaireService, Photo, Evenement, Article,
 )
+from models.editorial import STATUT_PUBLIE
 
 router = APIRouter()
 
@@ -30,6 +31,12 @@ def public_stats(db: Session = Depends(get_db)):
             _count(Ressource, Ressource.est_actif).label("ressources_count"),
             _count(AnnuaireService, AnnuaireService.est_actif).label("services_count"),
             _count(Photo, Photo.est_publie).label("photos_count"),
+            select(func.count(Evenement.id))
+            .where(Evenement.statut == STATUT_PUBLIE, Evenement.fin >= func.now())
+            .scalar_subquery().label("evenements_count"),
+            select(func.count(Article.id))
+            .where(Article.statut == STATUT_PUBLIE)
+            .scalar_subquery().label("articles_count"),
         )
     ).one()
     return {k: v or 0 for k, v in row._mapping.items()}
