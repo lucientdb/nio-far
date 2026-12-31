@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { demandeConfirmation, interpreter } from "../lib/voix/commandes";
+import { adresseRecherche, demandeConfirmation, interpreter } from "../lib/voix/commandes";
 
 // Compréhension des phrases : fonction pure, sans navigateur.
 const CAS: Array<[string, Record<string, unknown>]> = [
@@ -12,6 +12,9 @@ const CAS: Array<[string, Record<string, unknown>]> = [
   ["Cherche aide juridique dans les services", { type: "chercher", texte: "aide juridique", destination: { href: "/services", nom: "Services" } }],
   ["Recherche comptable à Thiès", { type: "chercher", texte: "comptable à Thiès", destination: null }],
   ["Cherche travail dans le nord", { type: "chercher", texte: "travail dans le nord", destination: null }],
+  ["Ouvre l'agenda", { type: "aller", destination: { href: "/agenda", nom: "Agenda" } }],
+  ["Montre-moi les actualités", { type: "aller", destination: { href: "/articles", nom: "Articles" } }],
+  ["Cherche bourse dans tout le site", { type: "chercher", texte: "bourse", destination: { href: "/recherche", nom: "Recherche" } }],
   ["Lis la page", { type: "lecture", action: "page" }],
   ["Arrête la lecture", { type: "lecture", action: "stop" }],
   ["Plus lentement", { type: "lecture", action: "moins-vite" }],
@@ -38,4 +41,10 @@ for (const [phrase, attendu] of CAS) {
 test("les actions qui envoient ou suppriment demandent confirmation", () => {
   for (const nom of ["Supprimer", "Envoyer", "Publier", "Postuler", "Se déconnecter"]) expect(demandeConfirmation(nom)).toBe(true);
   for (const nom of ["Se connecter", "Filtres", "Nouveau sujet"]) expect(demandeConfirmation(nom)).toBe(false);
+});
+
+test("la recherche du site reçoit les mots et la rubrique", () => {
+  expect(adresseRecherche("aide & santé", null)).toBe("/recherche?q=aide+%26+sant%C3%A9");
+  expect(adresseRecherche("sport", { href: "/agenda", nom: "Agenda" })).toBe("/recherche?q=sport&type=evenement");
+  expect(adresseRecherche("comptable", { href: "/emploi", nom: "Emploi" })).toBeNull();
 });

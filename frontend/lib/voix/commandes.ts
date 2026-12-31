@@ -45,10 +45,14 @@ const DESTINATIONS: Array<Destination & { mots: string[] }> = [
   { href: "/medias", nom: "Médias", mots: ["medias", "media", "podcast", "podcasts", "galerie", "photos"] },
   { href: "/emploi", nom: "Emploi", mots: ["emploi", "emplois", "offres", "offres d emploi", "offre d emploi", "travail"] },
   { href: "/education", nom: "Éducation", mots: ["education", "guides", "ressources", "experts", "formation", "formations"] },
+  { href: "/agenda", nom: "Agenda", mots: ["agenda", "calendrier", "evenements", "evenement"] },
+  { href: "/articles", nom: "Articles", mots: ["articles", "article", "actualites", "actualite"] },
+  { href: "/recherche", nom: "Recherche", mots: ["recherche", "recherche avancee", "tout le site", "tout", "site", "partout"] },
   { href: "/services", nom: "Services", mots: ["services", "service", "droits", "mes droits", "services et droits", "annuaire"] },
   { href: "/temoignages", nom: "Témoignages", mots: ["temoignages", "temoignage", "histoires"] },
   { href: "/messages", nom: "Messagerie", mots: ["messages", "mes messages", "messagerie", "ma messagerie"] },
   { href: "/profil", nom: "Mon profil", mots: ["profil", "mon profil"] },
+  { href: "/dashboard/candidatures", nom: "Mes candidatures", mots: ["candidatures", "mes candidatures"] },
   { href: "/connexion", nom: "Connexion", mots: ["connexion", "me connecter", "se connecter", "connecte moi", "page de connexion"] },
   { href: "/inscription", nom: "Inscription", mots: ["inscription", "m inscrire", "creer un compte", "creer mon compte"] },
   { href: "/confidentialite", nom: "Politique de confidentialité", mots: ["confidentialite", "politique de confidentialite"] },
@@ -114,7 +118,7 @@ export function interpreter(phrase: string): Commande {
   if (chercher) {
     const reste = chercher[1].trim();
     // « cherche comptable dans les offres » : la fin n'est une page que si on la reconnaît.
-    const ou = reste.match(/^(.+)\s+(?:dans|sur|parmi)\s+(.+)$/i);
+    const ou = reste.match(/^(.+)\s+(?:dans|sur|parmi)\s+(.+)$/i) ?? reste.match(/^(.+)\s+(partout)$/i);
     const destination = ou ? trouverDestination(ou[2]) : null;
     return { type: "chercher", texte: (ou && destination ? ou[1] : reste).trim(), destination };
   }
@@ -124,7 +128,7 @@ export function interpreter(phrase: string): Commande {
   const directe = trouverDestination(n);
   if (directe) return { type: "aller", destination: directe };
 
-  const verbe = n.match(/^(?:va|vas|aller|ouvre|ouvrir|affiche|afficher|montre|montre moi|emmene moi|clique|cliquer|clic|appuie|appuyer|active|activer|choisis|selectionne)(?:\s+(?:sur|a|au|aux|dans|vers))?\s+(.+)$/);
+  const verbe = n.match(/^(?:va|vas|aller|ouvre|ouvrir|affiche|afficher|montre moi|montre|emmene moi|clique|cliquer|clic|appuie|appuyer|active|activer|choisis|selectionne)(?:\s+(?:sur|a|au|aux|dans|vers))?\s+(.+)$/);
   if (verbe) {
     const clic = /^(clique|cliquer|clic|appuie|appuyer|choisis|selectionne)/.test(n);
     const destination = clic ? null : trouverDestination(verbe[1]);
@@ -132,6 +136,18 @@ export function interpreter(phrase: string): Commande {
     return { type: "activer", cible: verbe[1].replace(/^(?:(?:le|la|les|l|bouton|lien|champ|case)\s+)+/, "") };
   }
   return { type: "inconnue", texte: brut };
+}
+
+/** Rubriques sans champ de recherche : on passe par la recherche du site, filtrée sur leur contenu. */
+const TYPE_RECHERCHE: Record<string, string> = { "/agenda": "evenement", "/articles": "article" };
+
+/** Adresse de la recherche du site, ou `null` si la rubrique a sa propre recherche. */
+export function adresseRecherche(texte: string, destination: Destination | null): string | null {
+  const type = destination ? TYPE_RECHERCHE[destination.href] : undefined;
+  if (destination && !type && destination.href !== "/recherche") return null;
+  const p = new URLSearchParams({ q: texte.slice(0, 100) });
+  if (type) p.set("type", type);
+  return `/recherche?${p}`;
 }
 
 /** Actions qui envoient, publient ou suppriment : l'assistant demande « oui » avant. */

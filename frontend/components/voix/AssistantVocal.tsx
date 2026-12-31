@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { usePathname, useRouter } from "next/navigation";
 import { Mic, MicOff, Send, X } from "lucide-react";
 import { getDashboardPath, getStoredUser, isAuthenticated, logout } from "@/lib/auth";
-import { interpreter, type ActionAffichage, type Commande } from "@/lib/voix/commandes";
+import { adresseRecherche, interpreter, type ActionAffichage, type Commande } from "@/lib/voix/commandes";
 import { estChamp, nomAccessible } from "@/lib/voix/lecture";
 import { actionner, attendreRecherche, dicterDans, estSensible, remplir, trouverElement } from "@/lib/voix/page";
 import {
@@ -166,11 +166,18 @@ export default function AssistantVocal() {
         return { texte: `Vous êtes sur : ${titres("h1")[0] ?? document.title}.${parties.length ? ` Parties : ${parties.join(", ")}.` : ""}` };
       }
       case "chercher": {
-        const chemin = c.destination?.href ?? window.location.pathname;
-        if (chemin !== window.location.pathname) router.push(chemin);
-        const champ = await attendreRecherche(chemin, c.destination ? 10000 : 0);
+        const chemin = c.destination?.href ?? pathname;
+        // Sans rubrique citée : la recherche de la page si elle en a une, sinon celle du site.
+        const adresse = adresseRecherche(c.texte, c.destination);
+        let champ: HTMLInputElement | null = null;
+        if (chemin !== "/recherche" && !(c.destination && adresse)) {
+          if (chemin !== window.location.pathname) router.push(chemin);
+          champ = await attendreRecherche(chemin, c.destination ? 10000 : 0);
+        }
         if (!champ) {
-          return { texte: c.destination ? "Je n'ai pas trouvé de recherche sur cette page." : `Où chercher ? Dites par exemple : cherche ${c.texte} dans emploi, ou dans services.` };
+          if (!adresse) return { texte: "Je n'ai pas trouvé de recherche sur cette page." };
+          router.push(adresse);
+          return { texte: `Je cherche : ${c.texte}. Dites « lis la page » pour entendre les résultats.` };
         }
         remplir(champ, c.texte);
         champ.scrollIntoView({ block: "center" });
