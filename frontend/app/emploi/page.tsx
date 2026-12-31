@@ -32,7 +32,8 @@ type Offre = {
   avantages: string[];
   nouveau: boolean;
   sauvegarde: boolean;
-  verifie: boolean;
+  /** undefined : inconnu (copie hors ligne), le serveur tranchera */
+  verifie?: boolean;
   avatarBg: string;
   auteurId: number;
 };
@@ -76,7 +77,7 @@ function jobToOffre(j: Job, index: number): Offre {
     avantages: [],
     nouveau: isRecent,
     sauvegarde: false,
-    verifie: Boolean(j.auteur.is_verified),
+    verifie: j.auteur.is_verified,
     avatarBg: AVATAR_BGS[index % AVATAR_BGS.length],
     auteurId: j.auteur.id,
   };
@@ -132,7 +133,6 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
             <FormulaireCandidature
               jobId={offre.id}
               entreprise={offre.entreprise}
-              recruteurVerifie={offre.verifie}
               onAnnuler={() => setFormulaireOuvert(false)}
             />
           </div>
@@ -213,12 +213,19 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
             <p role="alert" className="text-sm font-semibold rounded-xl px-4 py-3 bg-red-50 text-red-700">{erreurPostuler}</p>
           )}
           <div className="flex gap-3 pt-2 border-t border-gray-100">
-            <button
-              onClick={handlePostuler}
-              className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2"
-            >
-              <Send size={18} aria-hidden /> Postuler avec mon CV
-            </button>
+            {offre.verifie === false ? (
+              <p className="flex-1 text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                Nio Far n&apos;a pas encore vérifié ce recruteur. Pour protéger vos données, l&apos;envoi de CV
+                s&apos;ouvrira après sa vérification.
+              </p>
+            ) : (
+              <button
+                onClick={handlePostuler}
+                className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2"
+              >
+                <Send size={18} aria-hidden /> Postuler avec mon CV
+              </button>
+            )}
             <button aria-label="Partager cette offre" className="w-12 h-12 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
               <Share2 size={18} />
             </button>

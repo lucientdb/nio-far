@@ -21,6 +21,11 @@ MODERATOR_ROLES = {UserRole.expert, UserRole.admin}
 JOB_POSTER_ROLES = {UserRole.entreprise, UserRole.ong, UserRole.admin}
 
 
+def peut_recevoir_cv(user: User) -> bool:
+    """Les CV sont réservés aux recruteurs vérifiés (et aux offres publiées par un admin)."""
+    return user.role == UserRole.admin or (user.role in JOB_POSTER_ROLES and bool(user.is_verified))
+
+
 def has_role(user: User, *roles: UserRole) -> bool:
     return user.role in roles
 

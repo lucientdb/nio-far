@@ -13,12 +13,16 @@ export default function CandidaturesRecues() {
   const [chargement, setChargement] = useState(true);
   const [resteAVoir, setResteAVoir] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [nonVerifie, setNonVerifie] = useState(false);
   const [enCours, setEnCours] = useState<number | null>(null);
 
   useEffect(() => {
     getCandidaturesRecues(0, PAGE)
       .then((page) => { setItems(page); setResteAVoir(page.length === PAGE); })
-      .catch(async (e) => setErreur(await messageErreur(e, "Impossible de charger les candidatures.")))
+      .catch(async (e) => {
+        if (e?.response?.status === 403) setNonVerifie(true);
+        else setErreur(await messageErreur(e, "Impossible de charger les candidatures."));
+      })
       .finally(() => setChargement(false));
   }, []);
 
@@ -64,7 +68,14 @@ export default function CandidaturesRecues() {
       </p>
       {erreur && <p role="alert" className="mb-4 text-sm font-semibold rounded-xl px-4 py-3 bg-red-50 text-red-700">{erreur}</p>}
       {chargement && <p className="text-gray-600">Chargement…</p>}
-      {!chargement && !erreur && items.length === 0 && <p className="text-gray-600">Aucune candidature pour le moment.</p>}
+      {nonVerifie && (
+        <p className="text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+          Votre compte n&apos;est pas encore vérifié. Vos offres sont visibles, mais elles ne peuvent pas recevoir de CV.
+          L&apos;équipe Nio Far vérifie chaque organisation ; vous recevrez une notification. Vous pouvez nous écrire avec
+          le formulaire de contact en bas de page.
+        </p>
+      )}
+      {!chargement && !erreur && !nonVerifie && items.length === 0 && <p className="text-gray-600">Aucune candidature pour le moment.</p>}
 
       <ul className="space-y-3">
         {items.map((c) => {

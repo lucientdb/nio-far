@@ -9,11 +9,10 @@ const MESSAGE_MAX = 2000;
 type Props = {
   jobId: number;
   entreprise: string;
-  recruteurVerifie: boolean;
   onAnnuler: () => void;
 };
 
-export default function FormulaireCandidature({ jobId, entreprise, recruteurVerifie, onAnnuler }: Props) {
+export default function FormulaireCandidature({ jobId, entreprise, onAnnuler }: Props) {
   const titreRef = useRef<HTMLHeadingElement>(null);
   const [cv, setCv] = useState<File | null>(null);
   const [message, setMessage] = useState("");
@@ -77,15 +76,13 @@ export default function FormulaireCandidature({ jobId, entreprise, recruteurVeri
         Postuler à cette offre
       </h3>
 
-      {!recruteurVerifie && (
-        <p className="flex gap-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-4">
-          <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" aria-hidden />
-          <span>
-            Nio Far n&apos;a pas vérifié ce recruteur. Ne versez jamais d&apos;argent et n&apos;indiquez pas votre
-            numéro de carte d&apos;identité dans votre CV.
-          </span>
-        </p>
-      )}
+      <p className="flex gap-3 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-4">
+        <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" aria-hidden />
+        <span>
+          Ne versez jamais d&apos;argent pour postuler et n&apos;indiquez pas votre numéro de carte d&apos;identité
+          dans votre CV.
+        </span>
+      </p>
 
       <div>
         <label htmlFor="candidature-cv" className="block text-sm font-semibold text-gray-800 mb-2">

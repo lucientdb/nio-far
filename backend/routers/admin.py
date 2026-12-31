@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from database import get_db
 from models.user import User, UserRole
 from models.post import Post, PostStatut
+from models.notification import Notification
 from models.content import Temoignage, Podcast, Job, Expert, Signalement
 from core.deps import require_admin
 
@@ -94,6 +95,7 @@ def get_all_users(
             "role": u.role.value,
             "est_actif": u.est_actif,
             "est_verifie": bool(u.is_verified),
+            "entreprise_nom": u.entreprise_nom,
             "cree_le": u.cree_le.isoformat()
         }
         for u in users
@@ -140,6 +142,15 @@ def verify_user(
     if user.role not in VERIFIABLE_ROLES:
         raise HTTPException(status_code=400, detail="Seuls les experts et organisations peuvent être vérifiés")
 
+    if not user.is_verified:
+        db.add(Notification(
+            user_id=user.id,
+            type="verification",
+            title="Compte vérifié",
+            content="Nio Far a vérifié votre compte."
+            + (" Vos offres peuvent maintenant recevoir des CV." if user.role in ORGANISATION_ROLES else ""),
+            data="/dashboard/recruteur" if user.role in ORGANISATION_ROLES else "/profil",
+        ))
     user.is_verified = True
     user.verification_type = "admin"
     user.verified_at = datetime.utcnow()

@@ -76,7 +76,7 @@ export default function ConfidentialitePage() {
           contenu: (
             <ul>
               <li><strong>Les autres membres</strong> voient votre nom, votre photo, votre rôle et vos publications. Votre e-mail et votre type de handicap restent privés.</li>
-              <li><strong>Le recruteur</strong> auteur d&apos;une offre à laquelle vous postulez reçoit votre nom, votre message et votre CV, avec votre accord. Aucun autre membre ni administrateur ne peut ouvrir votre CV depuis la plateforme.</li>
+              <li><strong>Le recruteur</strong> auteur d&apos;une offre à laquelle vous postulez, une fois vérifié par Nio Far, reçoit votre nom, votre message et votre CV, avec votre accord. Aucun autre membre ni administrateur ne peut ouvrir votre CV depuis la plateforme.</li>
               <li><strong>Les modérateurs et administrateurs</strong> de Nio Far, uniquement pour la modération et le support.</li>
               <li><strong>Nos prestataires techniques</strong>, qui hébergent ou acheminent les données pour notre compte (hébergement du site et de la base de données, envoi d&apos;e-mails, stockage des photos, formulaire de contact). Certains sont situés hors du Sénégal ; nous les choisissons pour leurs garanties de sécurité, conformément aux règles de la loi sur les transferts de données.</li>
             </ul>

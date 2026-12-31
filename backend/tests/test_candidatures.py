@@ -26,8 +26,8 @@ def _docx(*extra, corps=b"<w/>"):
 @pytest.fixture
 def scene(client, db, make_user, auth_header):
     """Un candidat, un recruteur avec une offre, et un autre recruteur."""
-    recruteur = make_user("rh@example.com", role=UserRole.entreprise)
-    make_user("rh2@example.com", role=UserRole.entreprise)
+    recruteur = make_user("rh@example.com", role=UserRole.entreprise, is_verified=True)
+    make_user("rh2@example.com", role=UserRole.entreprise, is_verified=True)
     candidat = make_user("cand@example.com", nom="Ndiaye", prenom="Fatou")
     job = Job(titre="Comptable", entreprise="ACME", description="x", user_id=recruteur.id)
     db.add(job); db.commit(); db.refresh(job)
@@ -202,8 +202,36 @@ def test_deleting_candidate_account_erases_cv(client, db, make_user, auth_header
     assert db.query(Candidature).count() == 0
 
 
-def test_job_says_whether_recruiter_is_verified(client, scene):
-    assert client.get(f"/api/jobs/{scene.job.id}").json()["auteur"]["is_verified"] is False
+def test_only_verified_recruiter_receives_cv(client, db, make_user, auth_header, scene):
+    make_user("adm@example.com", role=UserRole.admin, is_verified=False)
+    h_adm = auth_header("adm@example.com")
+    cid = scene.postuler().json()["id"]
+    admin_url = f"/api/admin/users/{scene.recruteur.id}"
+    job_url = f"/api/jobs/{scene.job.id}"
+    assert client.get(job_url).json()["auteur"]["is_verified"] is True
+
+    # Vérification retirée : plus aucun accès, même aux CV déjà reçus
+    assert client.put(f"{admin_url}/unverify", headers=h_adm).status_code == 200
+    assert client.get(job_url).json()["auteur"]["is_verified"] is False
+    assert client.get("/api/candidatures/recues", headers=scene.h_rh).status_code == 403
+    assert client.get(f"/api/candidatures/{cid}/cv", headers=scene.h_rh).status_code == 404
+    assert client.put(f"/api/candidatures/{cid}/statut", json={"statut": "retenue"}, headers=scene.h_rh).status_code == 404
+    # Le candidat, lui, garde la main
+    assert client.delete(f"/api/candidatures/{cid}", headers=scene.h_cand).status_code == 200
+    assert scene.postuler().status_code == 403
+    assert db.query(Candidature).count() == 0
+
+    assert client.put(f"{admin_url}/verify", headers=scene.h_rh).status_code == 403  # pas soi-même
+    assert client.put(f"{admin_url}/verify", headers=h_adm).status_code == 200
+    assert db.query(Notification).filter_by(user_id=scene.recruteur.id, type="verification").count() == 1
+    assert scene.postuler().status_code == 201
+
+
+def test_offer_posted_by_admin_accepts_cv(db, make_user, scene):
+    admin = make_user("adm@example.com", role=UserRole.admin, is_verified=False)
+    job = Job(titre="Offre relayée", entreprise="Partenaire", description="x", user_id=admin.id)
+    db.add(job); db.commit()
+    assert scene.postuler(job_id=job.id).status_code == 201
 
 
 def test_single_alembic_head():

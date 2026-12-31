@@ -741,7 +741,7 @@ export default function ProfilPage() {
                         ) : (
                           <span className="flex items-center gap-1.5 text-xs font-black px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                             <Shield size={13} className="text-blue-600" />
-                            🛡 Identité Vérifiée
+                            🛡 {user.verification_type === "admin" ? "Compte vérifié" : "Identité Vérifiée"}
                           </span>
                         )
                       ) : (
@@ -1270,6 +1270,8 @@ export default function ProfilPage() {
                       <span className="text-base font-black text-gray-900">
                         {user.verification_type === "email_pro"
                           ? "Email Professionnel"
+                          : user.verification_type === "admin"
+                          ? "Vérifié par l'équipe Nio Far"
                           : "Identité vérifiée (document à puce)"}
                       </span>
                     </div>
