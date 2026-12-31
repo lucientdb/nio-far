@@ -59,10 +59,10 @@ export class Reseau {
 }
 
 export const test = base.extend<{ reseau: Reseau }>({
-  reseau: async ({ context }, use) => {
+  reseau: async ({ context }, fournir) => {
     const reseau = new Reseau(new URL(process.env.E2E_BASE_URL || "http://127.0.0.1:3100"), context);
     await reseau.demarrer();
-    await use(reseau);
+    await fournir(reseau);
     reseau.arreter();
   },
 });
