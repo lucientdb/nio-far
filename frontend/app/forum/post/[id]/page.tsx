@@ -8,6 +8,10 @@ import { getPost, toggleLike, sharePost, addComment, type Post } from "@/service
 import { searchUsers } from "@/services/users";
 import { isAuthenticated } from "@/lib/auth";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { compter } from "@/lib/voix/phrases";
+
+const dateHeure = (iso: string) =>
+  new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à");
 
 export default function PostDetailPage() {
   const params = useParams();
@@ -68,8 +72,8 @@ export default function PostDetailPage() {
         <article className="bg-white rounded-2xl border border-gray-200 p-8 mb-6">
           <p className="text-sm text-emerald-600 font-bold mb-2">{post.forum_titre}</p>
           <h1 className="text-2xl font-black text-gray-900 mb-4">{post.titre}</h1>
-          <p className="text-sm text-gray-500 mb-6">
-            Par {post.auteur.prenom} {post.auteur.nom} · {new Date(post.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à")}
+          <p data-voix={`Sujet proposé par ${post.auteur.prenom} ${post.auteur.nom}, le ${dateHeure(post.cree_le)}.`} className="text-sm text-gray-500 mb-6">
+            Par {post.auteur.prenom} {post.auteur.nom} · {dateHeure(post.cree_le)}
           </p>
           <div className="prose text-gray-700 whitespace-pre-wrap">{post.contenu}</div>
 
@@ -80,6 +84,7 @@ export default function PostDetailPage() {
                 const r = await toggleLike(postId);
                 setPost({ ...post, liked_by_me: r.liked, likes_count: r.likes_count });
               }}
+              aria-label={`${post.liked_by_me ? "Retirer mon j'aime" : "J'aime"}, ${compter(post.likes_count, "mention", true)}`}
               className={`flex items-center gap-2 font-bold ${post.liked_by_me ? "text-red-500" : "text-gray-500"}`}
             >
               <Heart size={18} fill={post.liked_by_me ? "currentColor" : "none"} />
@@ -95,6 +100,7 @@ export default function PostDetailPage() {
                 setShareFeedback("");
                 setShareModalVisible(true);
               }}
+              aria-label={`Partager, ${compter(post.shares_count, "partage")}`}
               className="flex items-center gap-2 font-bold text-gray-500"
             >
               <Share2 size={18} />
@@ -293,17 +299,17 @@ export default function PostDetailPage() {
         )}
 
         <section className="bg-white rounded-2xl border border-gray-200 p-6">
-          <h2 className="font-black text-gray-900 mb-4">
+          <h2 data-voix={post.commentaires.length ? `Ce sujet a reçu ${compter(post.commentaires.length, "commentaire")}.` : "Ce sujet n'a pas encore de commentaire."} className="font-black text-gray-900 mb-4">
             Commentaires ({post.commentaires.length})
           </h2>
 
           <div className="space-y-4 mb-6">
             {post.commentaires.map((c) => (
               <div key={c.id} className="p-4 bg-gray-50 rounded-xl">
-                <p className="text-sm font-bold text-gray-900">
+                <p data-voix={`${c.auteur.prenom} ${c.auteur.nom} a écrit, le ${dateHeure(c.cree_le)} :`} className="text-sm font-bold text-gray-900">
                   {c.auteur.prenom} {c.auteur.nom}
                   <span className="text-gray-400 text-xs font-normal ml-2">
-                    {new Date(c.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à")}
+                    {dateHeure(c.cree_le)}
                   </span>
                 </p>
                 <p className="text-gray-700 mt-1">{c.contenu}</p>

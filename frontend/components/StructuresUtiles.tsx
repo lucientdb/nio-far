@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Building2, ExternalLink, HandHeart, Landmark, MapPin, Stethoscope, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { STRUCTURES, STRUCTURE_CATEGORIES, type StructureCategorie } from "@/lib/structures";
+import { STRUCTURES, STRUCTURE_CATEGORIES, type Structure, type StructureCategorie } from "@/lib/structures";
+import { phraseLieu, type Sujet } from "@/lib/voix/phrases";
 
 const ICONS: Record<StructureCategorie, LucideIcon> = {
   public: Landmark,
@@ -18,6 +19,27 @@ const LABELS: Record<StructureCategorie, string> = {
   federation: "Association",
   ong: "ONG",
 };
+
+const SUJETS: Record<StructureCategorie, Sujet> = {
+  public: { nom: "Ce service" },
+  centre: { nom: "Le centre" },
+  federation: { nom: "L'association", feminin: true },
+  ong: { nom: "L'organisation", feminin: true },
+};
+
+/** Ce que dit le lecteur d'écran : « Centre Talibou Dabo est un centre spécialisé. » */
+function direTitre(s: Structure) {
+  const nom = s.sigle ? `${s.nom}, ou ${s.sigle},` : s.nom;
+  if (/^(Centre|Institut)\b/.test(s.nom)) return `${nom} est un centre spécialisé.`;
+  const plusieurs = /^(Centres|Services)\b/.test(s.nom);
+  return `${nom.replace(/,$/, "")}. ${plusieurs ? LABELS[s.categorie].replace(/ /, "s ") + "s" : LABELS[s.categorie]}.`;
+}
+
+function direLieu(s: Structure) {
+  if (s.ouParle) return s.ouParle;
+  if (/^(Centres|Services)\b/.test(s.nom)) return phraseLieu({ nom: s.nom.startsWith("Centres") ? "Ces centres" : "Ces services", pluriel: true }, s.ou);
+  return phraseLieu(SUJETS[s.categorie], s.ou);
+}
 
 const normaliser = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -69,15 +91,15 @@ export default function StructuresUtiles({ dejaAffichees = [] }: { dejaAffichees
                   <Icon size={20} className="text-emerald-700" />
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase tracking-wide text-emerald-700">{LABELS[s.categorie]}</p>
-                  <h3 className="text-lg font-black text-gray-900 leading-snug">
+                  <p data-voix="" className="text-xs font-black uppercase tracking-wide text-emerald-700">{LABELS[s.categorie]}</p>
+                  <h3 data-voix={direTitre(s)} className="text-lg font-black text-gray-900 leading-snug">
                     {s.nom}
                     {s.sigle && <span className="text-gray-400 font-bold"> ({s.sigle})</span>}
                   </h3>
                 </div>
               </div>
               <p className="text-base font-semibold text-gray-600">{s.description}</p>
-              <p className="text-sm font-semibold text-gray-500 flex gap-2">
+              <p data-voix={direLieu(s)} className="text-sm font-semibold text-gray-500 flex gap-2">
                 <MapPin size={16} className="text-emerald-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 {s.ou}
               </p>
@@ -88,7 +110,7 @@ export default function StructuresUtiles({ dejaAffichees = [] }: { dejaAffichees
                 className="mt-auto text-sm font-bold text-emerald-700 hover:underline inline-flex items-center gap-1 w-fit"
               >
                 {s.officiel ? "Site officiel" : "En savoir plus"}
-                <span className="sr-only"> sur {s.sigle ?? s.nom} (nouvel onglet)</span>
+                <span className="sr-only"> {s.officiel ? "de" : "sur"} {s.sigle ?? s.nom} (nouvel onglet)</span>
                 <ExternalLink size={14} aria-hidden="true" />
               </a>
             </li>

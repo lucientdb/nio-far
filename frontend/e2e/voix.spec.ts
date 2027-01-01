@@ -72,6 +72,25 @@ test.describe("Lecteur d'écran", () => {
     expect((await dit(page)).join(" ")).toContain(titre);
   });
 
+  test("construit des phrases au lieu de lire les icônes et étiquettes une à une", async ({ page }) => {
+    await simulerVoix(page);
+    await page.goto("/services", { waitUntil: "networkidle" });
+    await page.keyboard.press("Alt+KeyL");
+    await expect(page.getByRole("group", { name: "Lecture de la page" })).toHaveCount(0, { timeout: 20000 });
+    const tout = (await dit(page)).join(" ");
+    expect(tout).toContain("Centre Talibou Dabo est un centre spécialisé.");
+    expect(tout).toContain("Le centre est situé à Grand Yoff, à Dakar.");
+    expect(tout).toContain("Filtrer les structures.");
+  });
+
+  test("lit le contenu des listes de résultats, pas seulement leur titre", async ({ page }) => {
+    await simulerVoix(page);
+    await page.goto("/agenda", { waitUntil: "networkidle" });
+    await page.keyboard.press("Alt+KeyL");
+    await expect(page.getByRole("group", { name: "Lecture de la page" })).toHaveCount(0, { timeout: 20000 });
+    expect((await dit(page)).join(" ")).toMatch(/L'événement a lieu le \S+ \d+/);
+  });
+
   test("annonce les champs sans jamais dire leur contenu", async ({ page }) => {
     await simulerVoix(page);
     await page.goto("/connexion", { waitUntil: "networkidle" });
