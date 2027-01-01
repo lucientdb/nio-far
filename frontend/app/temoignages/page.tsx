@@ -211,11 +211,11 @@ function TemoignageCard({
 
       {/* Header */}
       <div className="flex items-start gap-4">
-        <div className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${t.avatarBg}`}>
+        <div data-voix="" className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${t.avatarBg}`}>
           {t.initiales}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div data-voix={`Témoignage de ${t.nom}${t.note ? ` Note donnée : ${t.note} sur 5.` : ""}`} className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-black text-gray-900">{t.nom}</span>
             {t.note && (
               <span className="flex items-center gap-0.5 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
@@ -232,11 +232,11 @@ function TemoignageCard({
               </span>
             )}
             {t.profession && (
-              <span className="text-sm font-semibold text-gray-500">{t.profession}</span>
+              <span data-voix={`Sujet : ${t.profession}.`} className="text-sm font-semibold text-gray-500">{t.profession}</span>
             )}
           </div>
         </div>
-        <span className="text-xs font-bold text-gray-300 flex-shrink-0">{t.date}</span>
+        <span data-voix={`Publié le ${t.date}.`} className="text-xs font-bold text-gray-300 flex-shrink-0">{t.date}</span>
       </div>
 
       {/* Citation */}
@@ -353,11 +353,11 @@ export default function TemoignagesPage() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 mt-8">
             {[
-              { n: String(stats.count || temoignages.length), l: "Témoignages partagés", icon: Heart, color: "text-emerald-600" },
-              { n: stats.moyenne ? `${stats.moyenne}/5` : "—", l: "Note moyenne", icon: Star, color: "text-amber-500" },
-              { n: stats.servicesCount ? String(stats.servicesCount) : "—", l: "Services évalués", icon: Users, color: "text-emerald-600" },
+              { n: String(stats.count || temoignages.length), l: "Témoignages partagés", voix: `Nombre de témoignages partagés : ${stats.count || temoignages.length}.`, icon: Heart, color: "text-emerald-600" },
+              { n: stats.moyenne ? `${stats.moyenne}/5` : "—", l: "Note moyenne", voix: stats.moyenne ? `La note moyenne est de ${String(stats.moyenne).replace(".", ",")} sur 5.` : "", icon: Star, color: "text-amber-500" },
+              { n: stats.servicesCount ? String(stats.servicesCount) : "—", l: "Services évalués", voix: stats.servicesCount ? `Nombre de services évalués : ${stats.servicesCount}.` : "", icon: Users, color: "text-emerald-600" },
             ].map((s) => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
+              <div key={s.l} data-voix={s.voix} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <s.icon size={22} className={s.color} />
                   <div className="text-xl font-black text-gray-900">{s.n}</div>
@@ -467,12 +467,12 @@ export default function TemoignagesPage() {
                     <span className="text-sm font-black text-amber-400 uppercase tracking-widest">Dernier témoignage</span>
                   </div>
                   <div className="flex items-start gap-4 mb-5">
-                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${featured.avatarBg}`}>
+                    <div data-voix="" className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${featured.avatarBg}`}>
                       {featured.initiales}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-white">{featured.nom}</span>
+                        <span data-voix={`Témoignage de ${featured.nom}`} className="text-lg font-black text-white">{featured.nom}</span>
                       </div>
                       {featuredMeta && <p className="text-sm font-semibold text-gray-400">{featuredMeta}</p>}
                     </div>

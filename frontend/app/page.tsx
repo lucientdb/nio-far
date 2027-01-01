@@ -22,6 +22,7 @@ import { getJobs, type Job } from "@/services/jobs";
 import { getPodcasts, type Podcast } from "@/services/podcasts";
 import { isAuthenticated } from "@/lib/auth";
 import { getTemoignages, serviceLabel, type Temoignage } from "@/services/temoignages";
+import { phraseLieu } from "@/lib/voix/phrases";
 
 const rubriquesBase: Array<{
   href: string;
@@ -230,7 +231,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="hidden md:flex items-center justify-center">
+          <div className="hidden md:flex items-center justify-center" aria-hidden="true">
             <div className="relative">
               <div className="w-64 h-64 rounded-full bg-emerald-700 flex items-center justify-center shadow-xl border-4 border-emerald-900">
                 <Users className="h-32 w-32 text-white" />
@@ -268,6 +269,7 @@ export default function HomePage() {
               <Link
                 key={r.href}
                 href={r.href}
+                data-voix={`Rubrique ${r.label}. ${r.desc}${!loadingStats && r.countKey && count ? ` Elle contient ${count.replace(/^(\S+) à venir$/, (_, n) => `${n} événement${n === "1" ? "" : "s"} à venir`)}.` : ""}`}
                 className={`group border-2 border-gray-400 ${c.border} rounded-2xl p-6 transition-all duration-200 hover:shadow-lg hover:-translate-y-1 flex flex-col items-stretch gap-4 bg-white hover:border-emerald-700`}
               >
                 <div className={`w-14 h-14 ${c.bg} rounded-xl flex items-center justify-center`}>
@@ -323,14 +325,14 @@ export default function HomePage() {
                     <Mic className="h-8 w-8 text-purple-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <span className="inline-block text-xs font-medium bg-purple-50 text-purple-700 px-2.5 py-0.5 rounded-full mb-2">
+                    <span data-voix={podcast.format === "video" ? "Épisode en vidéo." : "Épisode audio."} className="inline-block text-xs font-medium bg-purple-50 text-purple-700 px-2.5 py-0.5 rounded-full mb-2">
                       {podcast.format === "video" ? "Vidéo" : "Audio"}
                     </span>
                     <h3 className="text-base font-semibold text-gray-900 leading-snug mb-1">{podcast.titre}</h3>
                     {podcast.description && (
                       <p className="text-sm text-gray-600 line-clamp-2">{podcast.description}</p>
                     )}
-                    <p className="text-sm text-gray-500 flex items-center gap-1.5 mt-1">
+                    <p data-voix={`Publié le ${new Date(podcast.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.`} className="text-sm text-gray-500 flex items-center gap-1.5 mt-1">
                       <Clock className="h-4 w-4" aria-hidden="true" />
                       {new Date(podcast.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                     </p>
@@ -358,7 +360,7 @@ export default function HomePage() {
                     {t.contenu}
                   </p>
                   <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-                    <div className="flex items-center gap-2">
+                    <div data-voix={`Témoignage de ${t.auteur.prenom} ${t.auteur.nom?.[0] ?? ""}, à propos de : ${serviceLabel(t.service) || t.titre}.`} className="flex items-center gap-2">
                       <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 ${AVATAR_BGS[temoignageIdx % AVATAR_BGS.length]}`}>
                         {temoignageInitiales(t)}
                       </div>
@@ -423,6 +425,11 @@ export default function HomePage() {
                 <Link
                   key={o.id}
                   href="/emploi"
+                  data-voix={[
+                    `${nouveau ? "Nouvelle offre" : "Offre"} d'emploi : ${o.titre}, chez ${o.entreprise}.`,
+                    o.lieu && phraseLieu({ nom: "Le poste" }, o.lieu),
+                    o.type_contrat && `Type de contrat : ${o.type_contrat}.`,
+                  ].filter(Boolean).join(" ")}
                   className="flex items-center gap-4 px-5 py-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors group"
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-medium flex-shrink-0 ${bg}`}>

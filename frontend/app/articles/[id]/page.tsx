@@ -54,7 +54,7 @@ export default function ArticlePage() {
             )}
             <p className="font-bold text-emerald-800">{CATEGORIES_ARTICLE[a.categorie] ?? a.categorie}</p>
             <h1 className="mt-1 text-3xl font-black leading-tight text-gray-900 sm:text-4xl">{a.titre}</h1>
-            <p className="mt-3 font-semibold text-gray-600">
+            <p data-voix={`${a.auteur.nom ? `Article écrit par ${a.auteur.nom}, publié` : "Article publié"} le ${formatDate(a.publie_le ?? a.cree_le)}. Temps de lecture : ${dureeLecture(a.contenu)} min.`} className="mt-3 font-semibold text-gray-600">
               {/* Sans réseau, la copie gardée ne contient pas le nom de l'auteur */}
               {a.auteur.nom && `${a.auteur.nom}, `}{formatDate(a.publie_le ?? a.cree_le)}. Lecture : {dureeLecture(a.contenu)} min.
             </p>

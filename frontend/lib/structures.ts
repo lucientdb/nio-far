@@ -17,6 +17,8 @@ export type Structure = {
   /** Une phrase courte : ce que la structure apporte. */
   description: string;
   ou: string;
+  /** Phrase du lecteur d'écran, quand `ou` n'est pas un simple lieu. */
+  ouParle?: string;
   lien: string;
   /** true = site officiel de la structure ; false = page publique qui la présente */
   officiel: boolean;
@@ -41,6 +43,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "public",
     description: "Soins gratuits ou réduits, appareillage et bourses sociales.",
     ou: "Demande au service départemental de l'action sociale.",
+    ouParle: "La demande se fait au service départemental de l'action sociale.",
     lien: CARTE_EGALITE,
     officiel: true,
   },
@@ -67,6 +70,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "public",
     description: "Inscription à une mutuelle de santé pour réduire le coût des soins.",
     ou: "Mutuelles de chaque commune et espaces Sénégal Services.",
+    ouParle: "L'inscription se fait dans les mutuelles de chaque commune et dans les espaces Sénégal Services.",
     lien: "https://lesoleil.sn/actualites/societe-fait-divers/enrolement-a-la-csu-disponible-dans-les-espaces-senegal-services/",
     officiel: false,
   },
@@ -128,6 +132,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "federation",
     description: "Regroupe les associations, défend les droits et oriente vers la bonne association.",
     ou: "Dakar et fédérations régionales.",
+    ouParle: "L'association est présente à Dakar et dans ses fédérations régionales.",
     lien: "https://lesoleil.sn/actualites/societe-fait-divers/handicap-au-senegal-la-fsaph-liste-ses-doleances-pour-lautonomisation-et-linclusion/",
     officiel: false,
   },
@@ -137,6 +142,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "federation",
     description: "Formation, programmes pour les femmes et soutien aux étudiants.",
     ou: "Dakar et régions.",
+    ouParle: "L'association est présente à Dakar et dans les régions.",
     lien: "https://informations.handicap.fr/a--2175.php",
     officiel: false,
   },
@@ -182,6 +188,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "federation",
     description: "Conseil juridique gratuit, surtout pour les femmes et les personnes vulnérables.",
     ou: "Dakar et régions, boutiques itinérantes.",
+    ouParle: "L'association est présente à Dakar et dans les régions, avec des boutiques itinérantes.",
     lien: "https://lesoleil.sn/actualites/societe-fait-divers/boutiques-de-droit-au-senegal-quand-les-femmes-portent-la-voix-des-sans-voix/",
     officiel: false,
   },
@@ -192,6 +199,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "ong",
     description: "Projets d'éducation inclusive, d'emploi et de réadaptation.",
     ou: "Dakar et régions.",
+    ouParle: "L'organisation est présente à Dakar et dans les régions.",
     lien: "https://www.hi.org/en/country/senegal",
     officiel: true,
   },
@@ -200,6 +208,7 @@ export const STRUCTURES: Structure[] = [
     categorie: "ong",
     description: "Soins des yeux et projets d'inclusion.",
     ou: "Bureau à Dakar.",
+    ouParle: "L'organisation a un bureau à Dakar.",
     lien: "https://www.sightsavers.org/where-we-work/senegal/",
     officiel: true,
   },

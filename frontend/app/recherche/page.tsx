@@ -55,7 +55,7 @@ function CarteResultat({ r, mots }: { r: Resultat; mots: string[] }) {
   // La date n'aide que là où l'âge du contenu compte
   const date = r.date && !["service", "expert", "guide"].includes(r.type) ? formatDate(r.date) : null;
   return (
-    <article className="relative flex gap-4 rounded-2xl border-2 border-gray-200 bg-white p-5 transition-colors focus-within:border-emerald-700 hover:border-emerald-700">
+    <article data-voix-carte className="relative flex gap-4 rounded-2xl border-2 border-gray-200 bg-white p-5 transition-colors focus-within:border-emerald-700 hover:border-emerald-700">
       <Icon size={24} className="mt-1 flex-shrink-0 text-emerald-700" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-sm font-bold text-emerald-800">{un}{sousTitre ? `, ${sousTitre}` : ""}</p>
@@ -64,7 +64,7 @@ function CarteResultat({ r, mots }: { r: Resultat; mots: string[] }) {
         </h2>
         {r.extrait && <p className="mt-1 line-clamp-3 break-words text-gray-700"><Surligner texte={r.extrait} mots={mots} /></p>}
         {(r.ville || date) && (
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-gray-600">
+          <p data-voix={[r.ville && `Lieu : ${r.ville}.`, date && `Date : ${date}.`].filter(Boolean).join(" ")} className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-gray-600">
             {r.ville && <span className="inline-flex items-center gap-1"><MapPin size={14} aria-hidden="true" /> {r.ville}</span>}
             {date && <span>{date}</span>}
           </p>

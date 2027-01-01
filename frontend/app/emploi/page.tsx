@@ -13,6 +13,7 @@ import {
   BookmarkCheck, Share2, Users, Accessibility, Wifi,
   SlidersHorizontal, Send
 } from "lucide-react";
+import { enumerer, phraseLieu } from "@/lib/voix/phrases";
 
 // ---- Types ----
 type Offre = {
@@ -83,6 +84,21 @@ function jobToOffre(j: Job, index: number): Offre {
   };
 }
 
+// ---- Phrases du lecteur d'écran ----
+function direInfos(o: Offre) {
+  return [phraseLieu({ nom: "Le poste" }, o.ville), `L'offre a été publiée le ${o.date}.`, o.teletravail && "Le télétravail est possible."].filter(Boolean).join(" ");
+}
+
+function direBadges(o: Offre) {
+  return [
+    o.type === "Non précisé" ? "Le type de contrat n'est pas précisé." : `Type de contrat : ${o.type}.`,
+    o.nouveau && "C'est une nouvelle offre.",
+    o.verifie && "Le recruteur est vérifié.",
+  ].filter(Boolean).join(" ");
+}
+
+const direHandicaps = (o: Offre) => `Handicaps acceptés : ${enumerer(o.handicaps)}.`;
+
 // ---- Modal détail offre ----
 function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
   const [formulaireOuvert, setFormulaireOuvert] = useState(false);
@@ -115,12 +131,12 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
         {/* Header */}
         <div className="sticky top-0 bg-white z-10 px-7 py-5 border-b border-gray-100 flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-base font-semibold flex-shrink-0 ${offre.avatarBg}`}>
+            <div data-voix="" className={`w-14 h-14 rounded-2xl flex items-center justify-center text-base font-semibold flex-shrink-0 ${offre.avatarBg}`}>
               {offre.sigle}
             </div>
             <div>
               <h2 id="modal-offre-title" className="text-xl font-semibold text-gray-900 leading-tight">{offre.titre}</h2>
-              <p className="text-base font-semibold text-gray-500 mt-0.5">{offre.entreprise} · {offre.ville}</p>
+              <p data-voix={`Cette offre est proposée par ${offre.entreprise}.`} className="text-base font-semibold text-gray-500 mt-0.5">{offre.entreprise} · {offre.ville}</p>
             </div>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0 transition-colors">
@@ -140,7 +156,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
         <div className="px-7 py-6 flex flex-col gap-6">
 
           {/* Badges */}
-          <div className="flex flex-wrap gap-2">
+          <div data-voix={direBadges(offre)} className="flex flex-wrap gap-2">
             <span className="text-sm font-semibold px-3 py-1.5 rounded-full bg-gray-900 text-white">{offre.type}</span>
             {offre.teletravail && (
               <span className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -158,7 +174,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </div>
 
           {/* Infos clés */}
-          <div className="grid grid-cols-2 gap-3">
+          <div data-voix={direInfos(offre)} className="grid grid-cols-2 gap-3">
             {[
               { icon: MapPin, label: "Localisation", val: offre.ville },
               { icon: Clock, label: "Publié", val: offre.date },
@@ -174,7 +190,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
 
           {/* Handicaps acceptés */}
           {offre.handicaps.length > 0 && (
-          <div>
+          <div data-voix={direHandicaps(offre)}>
             <p className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2 flex items-center gap-2">
               <Accessibility size={16} /> Handicaps acceptés
             </p>
@@ -252,7 +268,7 @@ function OffreCard({
 
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0 ${offre.avatarBg}`}>
+        <div data-voix="" className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0 ${offre.avatarBg}`}>
           {offre.sigle}
         </div>
         <div className="flex-1 min-w-0">
@@ -275,19 +291,19 @@ function OffreCard({
               }
             </button>
           </div>
-          <p className="text-sm font-semibold text-gray-500 mt-0.5">{offre.entreprise}</p>
+          <p data-voix={`Cette offre est proposée par ${offre.entreprise}.`} className="text-sm font-semibold text-gray-500 mt-0.5">{offre.entreprise}</p>
         </div>
       </div>
 
       {/* Infos */}
-      <div className="flex flex-wrap gap-3 text-sm font-semibold text-gray-500">
+      <div data-voix={direInfos(offre)} className="flex flex-wrap gap-3 text-sm font-semibold text-gray-500">
         <span className="flex items-center gap-1.5"><MapPin size={13} /> {offre.ville}</span>
         <span className="flex items-center gap-1.5"><Clock size={13} /> {offre.date}</span>
         {offre.teletravail && <span className="flex items-center gap-1.5 text-emerald-600"><Wifi size={13} /> Télétravail</span>}
       </div>
 
       {/* Tags */}
-      <div className="flex flex-wrap gap-2">
+      <div data-voix={direBadges(offre)} className="flex flex-wrap gap-2">
         <span className="text-sm font-semibold px-3 py-1 rounded-full bg-gray-900 text-white">{offre.type}</span>
         {offre.nouveau && <span className="text-sm font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Nouveau</span>}
         {offre.verifie && (
@@ -299,7 +315,7 @@ function OffreCard({
 
       {/* Handicaps */}
       {offre.handicaps.length > 0 && (
-      <div>
+      <div data-voix={direHandicaps(offre)}>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
           <Accessibility size={11} /> Handicaps acceptés
         </p>
