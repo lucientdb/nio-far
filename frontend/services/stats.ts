@@ -11,6 +11,8 @@ export type PublicStats = {
   ressources_count: number;
   services_count: number;
   photos_count: number;
+  evenements_count: number;
+  articles_count: number;
 };
 
 export async function getPublicStats(): Promise<PublicStats> {

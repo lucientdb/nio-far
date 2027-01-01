@@ -1,17 +1,19 @@
 "use client";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { getJobs, type Job } from "@/services/jobs";
+import { getJob, getJobs, type Job } from "@/services/jobs";
 import { getStoredUser, isAuthenticated } from "@/lib/auth";
-import { sendMessage } from "@/services/messaging";
+import FormulaireCandidature from "@/components/candidatures/FormulaireCandidature";
 import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import {
-  Search, MapPin, Briefcase, Clock, ChevronRight, Filter,
-  X, Building2, ArrowRight, CheckCircle, Star, Bookmark,
+  Search, MapPin, Briefcase, Clock, ChevronRight,
+  X, ArrowRight, CheckCircle, Bookmark,
   BookmarkCheck, Share2, Users, Accessibility, Wifi,
-  GraduationCap, Heart, SlidersHorizontal, ExternalLink
+  SlidersHorizontal, Send
 } from "lucide-react";
+import { enumerer, phraseLieu } from "@/lib/voix/phrases";
 
 // ---- Types ----
 type Offre = {
@@ -31,7 +33,8 @@ type Offre = {
   avantages: string[];
   nouveau: boolean;
   sauvegarde: boolean;
-  verifie: boolean;
+  /** undefined : inconnu (copie hors ligne), le serveur tranchera */
+  verifie?: boolean;
   avatarBg: string;
   auteurId: number;
 };
@@ -75,46 +78,50 @@ function jobToOffre(j: Job, index: number): Offre {
     avantages: [],
     nouveau: isRecent,
     sauvegarde: false,
-    verifie: j.est_actif,
+    verifie: j.auteur.is_verified,
     avatarBg: AVATAR_BGS[index % AVATAR_BGS.length],
     auteurId: j.auteur.id,
   };
 }
 
+// ---- Phrases du lecteur d'écran ----
+function direInfos(o: Offre) {
+  return [phraseLieu({ nom: "Le poste" }, o.ville), `L'offre a été publiée le ${o.date}.`, o.teletravail && "Le télétravail est possible."].filter(Boolean).join(" ");
+}
+
+function direBadges(o: Offre) {
+  return [
+    o.type === "Non précisé" ? "Le type de contrat n'est pas précisé." : `Type de contrat : ${o.type}.`,
+    o.nouveau && "C'est une nouvelle offre.",
+    o.verifie && "Le recruteur est vérifié.",
+  ].filter(Boolean).join(" ");
+}
+
+const direHandicaps = (o: Offre) => `Handicaps acceptés : ${enumerer(o.handicaps)}.`;
+
 // ---- Modal détail offre ----
 function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
+  const [formulaireOuvert, setFormulaireOuvert] = useState(false);
+  // Un clic à côté ne doit pas faire perdre une candidature en cours de saisie
   const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
+    if (!formulaireOuvert) onClose();
+  }, [onClose, formulaireOuvert]);
   
   const modalRef = useClickOutside<HTMLDivElement>(handleClose);
   const router = useRouter();
-  const [postulerEtat, setPostulerEtat] = useState<"idle" | "envoi" | "ok" | "erreur">("idle");
-  const [postulerMessage, setPostulerMessage] = useState("");
+  const [erreurPostuler, setErreurPostuler] = useState("");
 
-  const handlePostuler = async () => {
+  const handlePostuler = () => {
     if (!isAuthenticated()) {
       router.push("/connexion");
       return;
     }
     const me = getStoredUser();
-    if (me && me.id === offre.auteurId) {
-      setPostulerEtat("erreur");
-      setPostulerMessage("Vous êtes l'auteur de cette offre.");
+    if (me && me.role !== "user" && me.role !== "expert") {
+      setErreurPostuler("Seuls les comptes de membres et d'experts peuvent postuler.");
       return;
     }
-    setPostulerEtat("envoi");
-    try {
-      await sendMessage(
-        offre.auteurId,
-        `Bonjour, je souhaite postuler à votre offre « ${offre.titre} » (${offre.entreprise}). Je reste disponible pour échanger et vous transmettre mon CV.`
-      );
-      setPostulerEtat("ok");
-      setPostulerMessage("Candidature envoyée ! Le recruteur vous répondra dans votre messagerie.");
-    } catch (e: any) {
-      setPostulerEtat("erreur");
-      setPostulerMessage(e?.response?.data?.detail || "Impossible d'envoyer la candidature. Réessayez.");
-    }
+    setFormulaireOuvert(true);
   };
 
   return (
@@ -124,12 +131,12 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
         {/* Header */}
         <div className="sticky top-0 bg-white z-10 px-7 py-5 border-b border-gray-100 flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-base font-semibold flex-shrink-0 ${offre.avatarBg}`}>
+            <div data-voix="" className={`w-14 h-14 rounded-2xl flex items-center justify-center text-base font-semibold flex-shrink-0 ${offre.avatarBg}`}>
               {offre.sigle}
             </div>
             <div>
               <h2 id="modal-offre-title" className="text-xl font-semibold text-gray-900 leading-tight">{offre.titre}</h2>
-              <p className="text-base font-semibold text-gray-500 mt-0.5">{offre.entreprise} · {offre.ville}</p>
+              <p data-voix={`Cette offre est proposée par ${offre.entreprise}.`} className="text-base font-semibold text-gray-500 mt-0.5">{offre.entreprise} · {offre.ville}</p>
             </div>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0 transition-colors">
@@ -137,10 +144,19 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </button>
         </div>
 
+        {formulaireOuvert ? (
+          <div className="px-7 py-6">
+            <FormulaireCandidature
+              jobId={offre.id}
+              entreprise={offre.entreprise}
+              onAnnuler={() => setFormulaireOuvert(false)}
+            />
+          </div>
+        ) : (
         <div className="px-7 py-6 flex flex-col gap-6">
 
           {/* Badges */}
-          <div className="flex flex-wrap gap-2">
+          <div data-voix={direBadges(offre)} className="flex flex-wrap gap-2">
             <span className="text-sm font-semibold px-3 py-1.5 rounded-full bg-gray-900 text-white">{offre.type}</span>
             {offre.teletravail && (
               <span className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">
@@ -149,7 +165,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
             )}
             {offre.verifie && (
               <span className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">
-                <CheckCircle size={13} /> Offre vérifiée
+                <CheckCircle size={13} /> Recruteur vérifié
               </span>
             )}
             {offre.nouveau && (
@@ -158,12 +174,10 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </div>
 
           {/* Infos clés */}
-          <div className="grid grid-cols-2 gap-3">
+          <div data-voix={direInfos(offre)} className="grid grid-cols-2 gap-3">
             {[
               { icon: MapPin, label: "Localisation", val: offre.ville },
               { icon: Clock, label: "Publié", val: offre.date },
-              { icon: Briefcase, label: "Secteur", val: offre.secteur },
-              { icon: Building2, label: "Salaire", val: offre.salaire ?? "Non précisé" },
             ].map((item) => (
               <div key={item.label} className="bg-gray-50 border border-gray-200 rounded-xl p-3">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
@@ -175,7 +189,8 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           </div>
 
           {/* Handicaps acceptés */}
-          <div>
+          {offre.handicaps.length > 0 && (
+          <div data-voix={direHandicaps(offre)}>
             <p className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-2 flex items-center gap-2">
               <Accessibility size={16} /> Handicaps acceptés
             </p>
@@ -187,6 +202,7 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
               ))}
             </div>
           </div>
+          )}
 
           {/* Description */}
           <div>
@@ -209,28 +225,29 @@ function ModalOffre({ offre, onClose }: { offre: Offre; onClose: () => void }) {
           )}
 
           {/* Actions */}
-          {postulerMessage && (
-            <p
-              role="status"
-              className={`text-sm font-semibold rounded-xl px-4 py-3 ${postulerEtat === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
-            >
-              {postulerMessage}
-            </p>
+          {erreurPostuler && (
+            <p role="alert" className="text-sm font-semibold rounded-xl px-4 py-3 bg-red-50 text-red-700">{erreurPostuler}</p>
           )}
           <div className="flex gap-3 pt-2 border-t border-gray-100">
-            <button
-              onClick={handlePostuler}
-              disabled={postulerEtat === "envoi" || postulerEtat === "ok"}
-              className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              <ExternalLink size={18} />
-              {postulerEtat === "envoi" ? "Envoi..." : postulerEtat === "ok" ? "Candidature envoyée" : "Postuler maintenant"}
-            </button>
+            {offre.verifie === false ? (
+              <p className="flex-1 text-sm font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                Nio Far n&apos;a pas encore vérifié ce recruteur. Pour protéger vos données, l&apos;envoi de CV
+                s&apos;ouvrira après sa vérification.
+              </p>
+            ) : (
+              <button
+                onClick={handlePostuler}
+                className="flex-1 bg-gray-900 text-white font-semibold text-base py-3.5 rounded-xl hover:bg-gray-700 transition-all flex items-center justify-center gap-2"
+              >
+                <Send size={18} aria-hidden /> Postuler avec mon CV
+              </button>
+            )}
             <button aria-label="Partager cette offre" className="w-12 h-12 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
               <Share2 size={18} />
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );
@@ -251,7 +268,7 @@ function OffreCard({
 
       {/* Header */}
       <div className="flex items-start gap-3">
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0 ${offre.avatarBg}`}>
+        <div data-voix="" className={`w-12 h-12 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0 ${offre.avatarBg}`}>
           {offre.sigle}
         </div>
         <div className="flex-1 min-w-0">
@@ -274,19 +291,19 @@ function OffreCard({
               }
             </button>
           </div>
-          <p className="text-sm font-semibold text-gray-500 mt-0.5">{offre.entreprise}</p>
+          <p data-voix={`Cette offre est proposée par ${offre.entreprise}.`} className="text-sm font-semibold text-gray-500 mt-0.5">{offre.entreprise}</p>
         </div>
       </div>
 
       {/* Infos */}
-      <div className="flex flex-wrap gap-3 text-sm font-semibold text-gray-500">
+      <div data-voix={direInfos(offre)} className="flex flex-wrap gap-3 text-sm font-semibold text-gray-500">
         <span className="flex items-center gap-1.5"><MapPin size={13} /> {offre.ville}</span>
         <span className="flex items-center gap-1.5"><Clock size={13} /> {offre.date}</span>
         {offre.teletravail && <span className="flex items-center gap-1.5 text-emerald-600"><Wifi size={13} /> Télétravail</span>}
       </div>
 
       {/* Tags */}
-      <div className="flex flex-wrap gap-2">
+      <div data-voix={direBadges(offre)} className="flex flex-wrap gap-2">
         <span className="text-sm font-semibold px-3 py-1 rounded-full bg-gray-900 text-white">{offre.type}</span>
         {offre.nouveau && <span className="text-sm font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Nouveau</span>}
         {offre.verifie && (
@@ -297,7 +314,8 @@ function OffreCard({
       </div>
 
       {/* Handicaps */}
-      <div>
+      {offre.handicaps.length > 0 && (
+      <div data-voix={direHandicaps(offre)}>
         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5 flex items-center gap-1">
           <Accessibility size={11} /> Handicaps acceptés
         </p>
@@ -309,18 +327,13 @@ function OffreCard({
           ))}
         </div>
       </div>
+      )}
 
       {/* Salaire + action */}
       <div className="flex items-center justify-between pt-3 border-t-2 border-gray-100">
-        <div>
-          {offre.salaire
-            ? <span className="text-sm font-semibold text-gray-900">{offre.salaire}</span>
-            : <span className="text-sm font-semibold text-gray-400">Salaire non précisé</span>
-          }
-        </div>
         <button
           onClick={() => onSelect(offre)}
-          className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 border border-gray-900 px-4 py-2 rounded-xl hover:bg-gray-900 hover:text-white transition-all group-hover:bg-gray-900 group-hover:text-white"
+          className="ml-auto flex items-center gap-1.5 text-sm font-semibold text-gray-900 border border-gray-900 px-4 py-2 rounded-xl hover:bg-gray-900 hover:text-white transition-all group-hover:bg-gray-900 group-hover:text-white"
         >
           Voir l'offre <ChevronRight size={15} />
         </button>
@@ -343,6 +356,11 @@ export default function EmploiPage() {
     teletravail: null,
     handicap: "Tous",
     secteur: "Tous",
+  });
+
+  // /emploi?offre=12 ouvre directement cette offre (liens de la recherche globale)
+  useParametreUrl("offre", (id) => {
+    getJob(Number(id)).then((j) => setOffreSelectionnee(jobToOffre(j, 0))).catch(() => {});
   });
 
   useEffect(() => {
@@ -414,24 +432,6 @@ export default function EmploiPage() {
             Toutes les offres sont sélectionnées pour leur accessibilité et leur ouverture aux personnes en situation de handicap.
           </p>
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            {[
-              { n: String(offres.length), l: "Offres actives", icon: Briefcase, color: "text-amber-600" },
-              { n: String(new Set(offres.map(o => o.entreprise)).size), l: "Entreprises", icon: Building2, color: "text-emerald-600" },
-              { n: String(offres.filter(o => o.teletravail).length), l: "Télétravail", icon: Wifi, color: "text-emerald-600" },
-              { n: String(offres.length), l: "Total publiées", icon: CheckCircle, color: "text-emerald-600" },
-            ].map((s) => (
-              <div key={s.l} className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <s.icon size={22} className={s.color} />
-                  <div className="text-xl font-semibold text-gray-900">{s.n}</div>
-                </div>
-                <div className="text-sm font-semibold text-gray-500">{s.l}</div>
-              </div>
-            ))}
-          </div>
-
           {/* Barre de recherche principale */}
           <div className="flex gap-3 flex-col sm:flex-row">
             <div className="relative flex-1">
@@ -491,6 +491,7 @@ export default function EmploiPage() {
               </div>
 
               {/* Télétravail */}
+              {offres.some(o => o.teletravail) && (
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Modalité de travail</p>
                 <div className="flex gap-2">
@@ -506,8 +507,10 @@ export default function EmploiPage() {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Type de handicap */}
+              {handicaps.length > 1 && (
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-1">
                   <Accessibility size={12} /> Type de handicap accepté
@@ -520,8 +523,10 @@ export default function EmploiPage() {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Secteur */}
+              {secteurs.length > 2 && (
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Secteur d'activité</p>
                 <div className="flex flex-wrap gap-2">
@@ -532,6 +537,7 @@ export default function EmploiPage() {
                   ))}
                 </div>
               </div>
+              )}
 
               {filtresActifs > 0 && (
                 <button onClick={resetFiltres} className="flex items-center gap-1.5 text-sm font-semibold text-gray-400 hover:text-gray-700 transition-colors self-start">
@@ -551,14 +557,6 @@ export default function EmploiPage() {
             {filtres.type !== "Tous" && <span className="text-amber-600"> · {filtres.type}</span>}
             {filtres.handicap !== "Tous" && <span className="text-emerald-600"> · Handicap {filtres.handicap}</span>}
           </p>
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-gray-400">Trier par</span>
-            <select className="text-sm font-black border-2 border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-gray-900 bg-white">
-              <option>Plus récentes</option>
-              <option>Salaire croissant</option>
-              <option>Salaire décroissant</option>
-            </select>
-          </div>
         </div>
 
         {loading ? (
@@ -600,22 +598,6 @@ export default function EmploiPage() {
             {offresFiltrees.map(o => (
               <OffreCard key={o.id} offre={o} onSelect={setOffreSelectionnee} onSave={handleSave} />
             ))}
-          </div>
-        )}
-
-        {/* Alerte emploi */}
-        {offresFiltrees.length > 0 && (
-          <div className="mt-10 bg-white border-2 border-gray-200 rounded-2xl p-6 flex flex-col md:flex-row items-center gap-5">
-            <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-              <Star size={24} className="text-amber-600" />
-            </div>
-            <div className="flex-1 text-center md:text-left">
-              <h3 className="text-lg font-black text-gray-900 mb-1">Créer une alerte emploi</h3>
-              <p className="text-base font-semibold text-gray-500">Recevez les nouvelles offres adaptées à votre profil directement par email.</p>
-            </div>
-            <button className="flex items-center gap-2 bg-gray-900 text-white font-black text-base px-6 py-3.5 rounded-xl hover:bg-gray-700 transition-all flex-shrink-0">
-              <Heart size={18} /> Créer mon alerte
-            </button>
           </div>
         )}
 

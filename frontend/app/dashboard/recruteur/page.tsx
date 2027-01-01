@@ -4,6 +4,7 @@ import AuthGuard from "@/components/AuthGuard";
 import { useEffect, useState } from "react";
 import { getMyJobs, createJob, deleteJob, type Job } from "@/services/jobs";
 import { getDashboard, type DashboardData } from "@/services/dashboard";
+import CandidaturesRecues from "@/components/candidatures/CandidaturesRecues";
 import { Plus, Trash2, Briefcase } from "lucide-react";
 
 export default function RecruteurDashboard() {
@@ -107,6 +108,8 @@ export default function RecruteurDashboard() {
             {jobs.length === 0 && <p className="text-gray-500">Aucune offre publiée.</p>}
           </div>
         </section>
+
+        <CandidaturesRecues />
       </div>
     </AuthGuard>
   );

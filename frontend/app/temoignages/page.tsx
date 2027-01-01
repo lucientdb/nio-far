@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import {
   Heart, Plus, Search, X, ChevronRight, Quote,
-  MapPin, Briefcase, GraduationCap, Users, Filter,
+  MapPin, GraduationCap, Users, Filter,
   ArrowRight, Star, CheckCircle, AlertCircle
 } from "lucide-react";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import {
   getTemoignages, getTemoignageStats, getServices,
   createTemoignage, serviceLabel,
@@ -19,7 +20,6 @@ type Temoignage = {
   id: number;
   initiales: string;
   nom: string;
-  age: number;
   ville: string;
   handicap: string;
   profession: string;
@@ -28,9 +28,7 @@ type Temoignage = {
   tags: string[];
   avatarBg: string;
   liked: boolean;
-  likes: number;
   date: string;
-  verifie: boolean;
   note?: number;
   service?: string;
   titre?: string;
@@ -42,7 +40,6 @@ function apiToDisplay(t: ApiTemoignage): Temoignage {
     id: t.id,
     initiales,
     nom: `${t.auteur.prenom} ${t.auteur.nom?.[0]}.`,
-    age: 0,
     ville: "",
     handicap: "",
     profession: serviceLabel(t.service),
@@ -51,9 +48,7 @@ function apiToDisplay(t: ApiTemoignage): Temoignage {
     tags: t.service ? [serviceLabel(t.service)] : [],
     avatarBg: "bg-emerald-100 text-emerald-800",
     liked: false,
-    likes: t.note ?? 0,
     date: new Date(t.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à"),
-    verifie: true,
     note: t.note,
     service: t.service,
     titre: t.titre,
@@ -216,11 +211,11 @@ function TemoignageCard({
 
       {/* Header */}
       <div className="flex items-start gap-4">
-        <div className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${t.avatarBg}`}>
+        <div data-voix="" className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${t.avatarBg}`}>
           {t.initiales}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div data-voix={`Témoignage de ${t.nom}${t.note ? ` Note donnée : ${t.note} sur 5.` : ""}`} className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-black text-gray-900">{t.nom}</span>
             {t.note && (
               <span className="flex items-center gap-0.5 text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
@@ -229,24 +224,19 @@ function TemoignageCard({
                 ))}
               </span>
             )}
-            {t.verifie && (
-              <span className="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                <CheckCircle size={11} /> Vérifié
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
-              <MapPin size={13} /> {t.ville}
-            </span>
-            <span className="text-gray-300">·</span>
-            <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
-              <Briefcase size={13} /> {t.profession}
-            </span>
+            {t.ville && (
+              <span className="flex items-center gap-1 text-sm font-semibold text-gray-500">
+                <MapPin size={13} /> {t.ville}
+              </span>
+            )}
+            {t.profession && (
+              <span data-voix={`Sujet : ${t.profession}.`} className="text-sm font-semibold text-gray-500">{t.profession}</span>
+            )}
           </div>
-          <p className="text-sm font-bold text-gray-400 mt-0.5">{t.handicap} · {t.age} ans</p>
         </div>
-        <span className="text-xs font-bold text-gray-300 flex-shrink-0">{t.date}</span>
+        <span data-voix={`Publié le ${t.date}.`} className="text-xs font-bold text-gray-300 flex-shrink-0">{t.date}</span>
       </div>
 
       {/* Citation */}
@@ -257,15 +247,6 @@ function TemoignageCard({
         </p>
       </div>
 
-      {/* Tags */}
-      <div className="flex flex-wrap gap-2">
-        {t.tags.map((tag) => (
-          <span key={tag} className="text-sm font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-600">
-            {tag}
-          </span>
-        ))}
-      </div>
-
       {/* Actions */}
       <div className="flex items-center justify-between pt-2 border-t-2 border-gray-100">
         <button
@@ -274,7 +255,7 @@ function TemoignageCard({
           className={`flex items-center gap-2 text-sm font-black transition-all ${t.liked ? "text-emerald-600" : "text-gray-400 hover:text-emerald-600"}`}
         >
           <Heart size={18} className={t.liked ? "fill-emerald-500" : ""} />
-          {t.likes + (t.liked ? 1 : 0)} personnes aidées
+          J&apos;aime
         </button>
         <button
           onClick={() => onToggle(t.id)}
@@ -299,6 +280,7 @@ export default function TemoignagesPage() {
   });
   const [modal, setModal] = useState(false);
   const [recherche, setRecherche] = useState("");
+  useParametreUrl("q", setRecherche);
   const [tagActif, setTagActif] = useState("Tous");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [filtresOuverts, setFiltresOuverts] = useState(false);
@@ -339,9 +321,11 @@ export default function TemoignagesPage() {
 
   const filtres = temoignages
     .filter(t => tagActif === "Tous" || t.tags.includes(tagActif))
-    .filter(t => !recherche || t.nom.toLowerCase().includes(recherche.toLowerCase()) || t.texte.toLowerCase().includes(recherche.toLowerCase()) || t.tags.some(tag => tag.toLowerCase().includes(recherche.toLowerCase())));
+    .filter(t => !recherche || t.nom.toLowerCase().includes(recherche.toLowerCase()) || t.titre?.toLowerCase().includes(recherche.toLowerCase()) || t.texte.toLowerCase().includes(recherche.toLowerCase()) || t.tags.some(tag => tag.toLowerCase().includes(recherche.toLowerCase())));
 
   const featured = tagActif === "Tous" && !recherche ? temoignages[0] : undefined;
+  // Le témoignage mis en avant n'est pas répété dans la liste
+  const liste = featured ? filtres.filter(t => t.id !== featured.id) : filtres;
   const featuredMeta = featured ? [featured.profession, featured.ville].filter(Boolean).join(" · ") : "";
 
   return (
@@ -369,11 +353,11 @@ export default function TemoignagesPage() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 mt-8">
             {[
-              { n: String(stats.count || temoignages.length), l: "Témoignages partagés", icon: Heart, color: "text-emerald-600" },
-              { n: stats.moyenne ? `${stats.moyenne}/5` : "—", l: "Note moyenne", icon: Star, color: "text-amber-500" },
-              { n: stats.servicesCount ? String(stats.servicesCount) : "—", l: "Services évalués", icon: Users, color: "text-emerald-600" },
+              { n: String(stats.count || temoignages.length), l: "Témoignages partagés", voix: `Nombre de témoignages partagés : ${stats.count || temoignages.length}.`, icon: Heart, color: "text-emerald-600" },
+              { n: stats.moyenne ? `${stats.moyenne}/5` : "—", l: "Note moyenne", voix: stats.moyenne ? `La note moyenne est de ${String(stats.moyenne).replace(".", ",")} sur 5.` : "", icon: Star, color: "text-amber-500" },
+              { n: stats.servicesCount ? String(stats.servicesCount) : "—", l: "Services évalués", voix: stats.servicesCount ? `Nombre de services évalués : ${stats.servicesCount}.` : "", icon: Users, color: "text-emerald-600" },
             ].map((s) => (
-              <div key={s.l} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
+              <div key={s.l} data-voix={s.voix} className="bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <s.icon size={22} className={s.color} />
                   <div className="text-xl font-black text-gray-900">{s.n}</div>
@@ -480,30 +464,31 @@ export default function TemoignagesPage() {
                 <div className="relative">
                   <div className="flex items-center gap-2 mb-4">
                     <Star size={16} className="text-amber-400 fill-amber-400" />
-                    <span className="text-sm font-black text-amber-400 uppercase tracking-widest">Témoignage du mois</span>
+                    <span className="text-sm font-black text-amber-400 uppercase tracking-widest">Dernier témoignage</span>
                   </div>
                   <div className="flex items-start gap-4 mb-5">
-                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${featured.avatarBg}`}>
+                    <div data-voix="" className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${featured.avatarBg}`}>
                       {featured.initiales}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-white">{featured.nom}</span>
-                        {featured.verifie && <CheckCircle size={15} className="text-emerald-400" />}
+                        <span data-voix={`Témoignage de ${featured.nom}`} className="text-lg font-black text-white">{featured.nom}</span>
                       </div>
                       {featuredMeta && <p className="text-sm font-semibold text-gray-400">{featuredMeta}</p>}
                     </div>
                   </div>
                   <Quote size={32} className="text-white/10 mb-2" />
                   <p className="text-lg font-semibold text-gray-200 leading-relaxed italic mb-6">
-                    {featured.texteCourt}
+                    {expandedId === featured.id ? featured.texte : featured.texteCourt}
                   </p>
+                  {featured.texte !== featured.texteCourt && (
                   <button
-                    onClick={() => setExpandedId(featured.id)}
+                    onClick={() => handleToggle(featured.id)}
                     className="flex items-center gap-2 bg-white text-gray-900 font-black text-sm px-5 py-2.5 rounded-xl hover:bg-gray-100 transition-colors"
                   >
-                    Lire son histoire complète <ArrowRight size={16} />
+                    {expandedId === featured.id ? "Réduire" : "Lire son histoire complète"} <ArrowRight size={16} />
                   </button>
+                  )}
                 </div>
               </div>
             )}
@@ -523,7 +508,7 @@ export default function TemoignagesPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {filtres.map(t => (
+                {liste.map(t => (
                   <TemoignageCard
                     key={t.id}
                     t={t}

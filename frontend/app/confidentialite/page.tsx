@@ -10,7 +10,7 @@ export default function ConfidentialitePage() {
   return (
     <LegalPage
       titre="Politique de confidentialité"
-      miseAJour="19 décembre 2026"
+      miseAJour="31 décembre 2026"
       intro={
         <p>
           Nio Far est une plateforme d&apos;inclusion pour les personnes en situation de handicap au Sénégal. Nous
@@ -40,8 +40,10 @@ export default function ConfidentialitePage() {
                 <li><strong>Profil (facultatif)</strong> : photo, biographie, ville, nom d&apos;usage, et pour les organisations leur nom, contact et domaine d&apos;intervention.</li>
                 <li><strong>Type de handicap (facultatif)</strong> : c&apos;est une donnée de santé, dite « sensible » par la loi. Vous seul décidez de la renseigner ; elle n&apos;est jamais affichée sur votre profil public.</li>
                 <li><strong>Contenus</strong> : publications, commentaires, témoignages, offres d&apos;emploi, messages privés.</li>
+                <li><strong>Candidatures</strong> : votre CV et le message qui l&apos;accompagne, seulement si vous postulez à une offre.</li>
                 <li><strong>Formulaire de contact</strong> : nom, e-mail et message, utilisés seulement pour vous répondre.</li>
                 <li><strong>Données techniques</strong> : jetons de connexion gardés dans votre navigateur pour rester connecté. Nous n&apos;utilisons ni publicité ni traceur publicitaire.</li>
+                <li><strong>Consultation hors ligne</strong> : votre navigateur garde une copie des pages et des listes publiques (services, formations, offres d&apos;emploi, agenda et articles, sans le nom de la personne qui publie). Vos messages, votre profil et vos candidatures n&apos;y sont jamais enregistrés.</li>
               </ul>
             </>
           ),
@@ -74,8 +76,18 @@ export default function ConfidentialitePage() {
           contenu: (
             <ul>
               <li><strong>Les autres membres</strong> voient votre nom, votre photo, votre rôle et vos publications. Votre e-mail et votre type de handicap restent privés.</li>
+              <li><strong>Le recruteur</strong> auteur d&apos;une offre à laquelle vous postulez, une fois vérifié par Nio Far, reçoit votre nom, votre message et votre CV, avec votre accord. Aucun autre membre ni administrateur ne peut ouvrir votre CV depuis la plateforme.</li>
               <li><strong>Les modérateurs et administrateurs</strong> de Nio Far, uniquement pour la modération et le support.</li>
               <li><strong>Nos prestataires techniques</strong>, qui hébergent ou acheminent les données pour notre compte (hébergement du site et de la base de données, envoi d&apos;e-mails, stockage des photos, formulaire de contact). Certains sont situés hors du Sénégal ; nous les choisissons pour leurs garanties de sécurité, conformément aux règles de la loi sur les transferts de données.</li>
+            </ul>
+          ),
+        },
+        {
+          titre: "Micro et lecture à voix haute",
+          contenu: (
+            <ul>
+              <li><strong>Assistant vocal (facultatif)</strong> : le micro ne s&apos;ouvre que si vous l&apos;activez. Votre voix est transformée en texte par le service de votre navigateur (par exemple Google, Apple ou Microsoft), selon ses propres règles. Nio Far ne reçoit et ne conserve aucun enregistrement. Vous pouvez aussi écrire vos commandes, sans micro.</li>
+              <li><strong>Lecteur d&apos;écran</strong> : la lecture utilise en priorité une voix installée sur votre appareil. S&apos;il n&apos;en existe pas en français, une voix en ligne de votre navigateur peut lire les pages publiques, mais jamais la messagerie, le profil ni les espaces personnels.</li>
             </ul>
           ),
         },
@@ -84,6 +96,7 @@ export default function ConfidentialitePage() {
           contenu: (
             <ul>
               <li>Données du compte : tant que le compte est actif, puis supprimées dans un délai de 12 mois après sa fermeture.</li>
+              <li>CV : 6 mois après l&apos;envoi, puis effacé. Il l&apos;est aussi dès que vous retirez votre candidature, ou si l&apos;offre ou votre compte est supprimé.</li>
               <li>Messages de contact : 12 mois au plus.</li>
               <li>Contenus signalés : le temps nécessaire au traitement du signalement.</li>
             </ul>
@@ -93,7 +106,7 @@ export default function ConfidentialitePage() {
           titre: "Sécurité",
           contenu: (
             <p>
-              Les échanges avec le site sont chiffrés (HTTPS), les mots de passe sont hachés, et l&apos;accès aux
+              Les échanges avec le site sont chiffrés (HTTPS), les mots de passe sont hachés, les CV sont chiffrés, et l&apos;accès aux
               données est limité aux personnes qui en ont besoin. En cas de violation de données, nous prendrons les
               mesures nécessaires et informerons les personnes concernées et l&apos;autorité de contrôle comme la loi le prévoit.
             </p>

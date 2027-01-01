@@ -1,6 +1,7 @@
 """
 Router pour l'upload de fichiers.
 - POST /api/uploads/avatar → remplace l'avatar de l'utilisateur connecté
+- POST /api/uploads/article → image d'illustration d'un article (comptes éditeurs)
 
 Si CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET sont définis,
 les images sont envoyées sur Cloudinary (indispensable sur un hébergeur dont le
@@ -19,6 +20,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
 from core.deps import get_current_user
+from core.permissions import require_roles
+from core.publication import EDITOR_ROLES
+from core.rate_limit import rate_limiter
 from database import get_db
 from models import User
 
@@ -27,8 +31,10 @@ router = APIRouter()
 # Dossier racine des fichiers statiques (relatif à main.py)
 STATIC_DIR = Path(__file__).parent.parent / "static"
 AVATAR_DIR = STATIC_DIR / "avatars"
+ARTICLE_DIR = STATIC_DIR / "articles"
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+IMAGE_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
 
 MAX_AVATAR_SIZE = 5 * 1024 * 1024       # 5 MB
 
@@ -103,8 +109,9 @@ def _save_file(upload: UploadFile, dest_dir: Path, max_size: int, allowed_types:
             detail="Le fichier n'est pas une image valide.",
         )
 
-    ext = Path(upload.filename or "file").suffix or ".bin"
-    filename = f"{uuid.uuid4().hex}{ext}"
+    # L'extension vient du contenu vérifié, jamais du nom envoyé : une « image » nommée
+    # x.html serait sinon servie comme une page web depuis /static.
+    filename = f"{uuid.uuid4().hex}{IMAGE_EXTENSIONS[sniffed]}"
 
     if _cloudinary_config():
         return _upload_to_cloudinary(content, filename, folder=f"nio-far/{dest_dir.name}")
@@ -146,3 +153,12 @@ def upload_avatar(
     db.refresh(current_user)
     return {"avatar_url": url, "message": "Avatar mis à jour"}
 
+
+@router.post("/article")
+def upload_article_image(
+    file: UploadFile = File(...),
+    current_user: User = Depends(require_roles(*EDITOR_ROLES)),
+    _rl: None = rate_limiter(30, 3600, "upload_article"),
+):
+    """Image d'illustration d'un article. JPEG, PNG, WEBP ou GIF, 5 MB maximum."""
+    return {"image_url": _save_file(file, ARTICLE_DIR, MAX_AVATAR_SIZE, ALLOWED_IMAGE_TYPES)}

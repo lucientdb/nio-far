@@ -14,3 +14,4 @@ node_modules/
 # Avatars envoyés en local (tests)
 backend/static/avatars/*
 !backend/static/avatars/.gitkeep
+backend/static/articles/

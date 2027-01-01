@@ -15,7 +15,7 @@ export type Podcast = {
 
 export async function getPodcasts(format?: string): Promise<Podcast[]> {
   const { data } = await api.get<Podcast[]>("/api/podcasts/", {
-    params: format ? { format } : {},
+    params: { limit: 100, ...(format ? { format } : {}) },
   });
   return data;
 }

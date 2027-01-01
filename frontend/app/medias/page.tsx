@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Mic, Play, Pause, Clock, X, Camera, Search, Volume2, Video } from "lucide-react";
+import { useParametreUrl } from "@/hooks/useParametreUrl";
 import type { LucideIcon } from "lucide-react";
 import { getPodcasts, type Podcast } from "@/services/podcasts";
 import { getPhotos, type Photo as ApiPhoto } from "@/services/photos";
@@ -10,6 +11,13 @@ function formatDuration(seconds?: number) {
   if (!seconds) return "—";
   const m = Math.floor(seconds / 60);
   return `${m} min`;
+}
+
+/** Durée dite par le lecteur d'écran : « 12 minutes 30 » et non « 12:30 ». */
+function direDuree(secondes?: number | null) {
+  if (!secondes) return "non précisée";
+  const minutes = Math.round(secondes / 60);
+  return minutes < 1 ? "moins d'une minute" : `environ ${minutes} min`;
 }
 
 function getYoutubeId(url: string) {
@@ -27,6 +35,7 @@ export default function MediasPage() {
   const [photosLoading, setPhotosLoading] = useState(true);
   const [format, setFormat] = useState<"all" | "audio" | "video">("all");
   const [recherche, setRecherche] = useState("");
+  useParametreUrl("q", setRecherche);
   const [onglet, setOnglet] = useState<"podcasts" | "galerie">("podcasts");
 
   useEffect(() => {
@@ -120,7 +129,7 @@ export default function MediasPage() {
                       {p.format === "video" ? <Video size={24} /> : <Mic size={24} />}
                     </div>
                     <div className="flex-1 w-full">
-                      <div className="flex items-center gap-2 mb-2">
+                      <div data-voix={p.format === "video" ? "Épisode en vidéo." : "Épisode audio."} className="flex items-center gap-2 mb-2">
                         <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                           p.format === "video" ? "bg-emerald-100 text-emerald-800" : "bg-emerald-100 text-emerald-800"
                         }`}>
@@ -131,7 +140,7 @@ export default function MediasPage() {
                       {p.description && (
                         <p className="text-sm text-gray-500 mb-3">{p.description}</p>
                       )}
-                      <span className="flex items-center gap-1.5 text-sm text-gray-500 mb-4">
+                      <span data-voix={`Durée : ${direDuree(p.duree_secondes)}. Publié le ${new Date(p.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}.`} className="flex items-center gap-1.5 text-sm text-gray-500 mb-4">
                         <Clock size={14} />
                         {formatDuration(p.duree_secondes)} · {new Date(p.cree_le).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " à")}
                       </span>
@@ -173,7 +182,7 @@ export default function MediasPage() {
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {photos.map((ph) => (
-                <div key={ph.id} className="rounded-2xl overflow-hidden border border-gray-200 aspect-square relative group">
+                <div key={ph.id} data-voix={`Photo : ${ph.titre}.${ph.lieu ? ` Lieu : ${ph.lieu}.` : ""}`} className="rounded-2xl overflow-hidden border border-gray-200 aspect-square relative group">
                   <img src={ph.image_url} alt={ph.titre} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col justify-end p-4">
                     <p className="font-bold text-white">{ph.titre}</p>

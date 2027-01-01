@@ -21,11 +21,13 @@ export default function Footer() {
               <li><Link href="/medias" className="hover:text-emerald-700 transition-colors">Médias</Link></li>
               <li><Link href="/emploi" className="hover:text-emerald-700 transition-colors">Emploi</Link></li>
               <li><Link href="/education" className="hover:text-emerald-700 transition-colors">Éducation</Link></li>
+              <li><Link href="/agenda" className="hover:text-emerald-700 transition-colors">Agenda</Link></li>
+              <li><Link href="/articles" className="hover:text-emerald-700 transition-colors">Articles</Link></li>
               <li><Link href="/services" className="hover:text-emerald-700 transition-colors">Services</Link></li>
             </ul>
           </div>
 
-          <div>
+          <div id="contact" className="scroll-mt-28">
             <h3 className="text-lg font-bold text-gray-900 mb-5">Contact</h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-5">
               Un besoin ? Une question ? Nous sommes là pour vous aider.
