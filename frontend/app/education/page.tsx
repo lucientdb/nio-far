@@ -11,6 +11,7 @@ import { getRessources, type Ressource as ApiRessource } from "@/services/ressou
 import { getExperts, type Expert as ApiExpert } from "@/services/experts";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import { useParametreUrl } from "@/hooks/useParametreUrl";
+import { enMinuscule } from "@/lib/voix/phrases";
 
 // ---- Types ----
 type Ressource = {
@@ -127,7 +128,7 @@ function RessourceCard({ r }: { r: Ressource }) {
           <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${r.categorieColor.replace("text-", "bg-").split(" ")[0]}30`}>
             <r.icon size={22} className={r.categorieColor.split(" ")[1]} />
           </div>
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+          <div data-voix={`Guide sur le thème : ${categoriesRessources.find(c => c.value === r.categorie)?.label ?? r.categorie}.${r.nouveau ? " Il est nouveau." : ""}`} className="flex items-center gap-2 flex-wrap justify-end">
             <span className={`text-xs font-black px-2.5 py-1 rounded-full ${r.categorieColor}`}>
               {categoriesRessources.find(c => c.value === r.categorie)?.label ?? r.categorie}
             </span>
@@ -147,7 +148,7 @@ function RessourceCard({ r }: { r: Ressource }) {
           </p>
         </div>
         <div className="mt-auto flex items-center justify-between pt-3 border-t-2 border-gray-100">
-          <div className="flex items-center gap-3 text-sm font-semibold text-gray-400">
+          <div data-voix={`${/non précisée/.test(r.duree) ? "Durée non précisée" : `Durée : ${r.duree}`}. Niveau : ${enMinuscule(r.niveau)}.`} className="flex items-center gap-3 text-sm font-semibold text-gray-400">
             <span className="flex items-center gap-1">
               <Clock size={13} /> {r.duree}
             </span>
@@ -185,7 +186,7 @@ function ExpertCard({
       {/* Header */}
       <div className="flex items-start gap-3">
         <div className="relative">
-          <div className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${expert.avatarBg}`}>
+          <div data-voix="" className={`w-14 h-14 rounded-full flex items-center justify-center text-base font-black flex-shrink-0 ${expert.avatarBg}`}>
             {expert.initiales}
           </div>
           {expert.disponible && (
@@ -196,13 +197,13 @@ function ExpertCard({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-black text-gray-900">{expert.nom}</span>
           </div>
-          <p className="text-sm font-semibold text-gray-500 mt-0.5">{expert.specialite}</p>
+          <p data-voix={`Spécialité : ${expert.specialite}.`} className="text-sm font-semibold text-gray-500 mt-0.5">{expert.specialite}</p>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <span className="flex items-center gap-1 text-sm font-semibold text-gray-400">
+            <span data-voix={`Lieu d'exercice : ${expert.ville}.`} className="flex items-center gap-1 text-sm font-semibold text-gray-400">
               <MapPin size={12} /> {expert.ville}
             </span>
             {expert.enLigne && (
-              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              <span data-voix="Les consultations en ligne sont possibles." className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                 En ligne
               </span>
             )}
@@ -210,8 +211,8 @@ function ExpertCard({
         </div>
       </div>
 
-      {/* Tags */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Tags : ils reprennent les mots de la spécialité, déjà lue */}
+      <div data-voix="" className="flex flex-wrap gap-1.5">
         {expert.tags.map(tag => (
           <span key={tag} className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">
             {tag}
@@ -266,12 +267,12 @@ function ModalContact({
   const pret = Boolean(message.trim() && sujet.trim());
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label={`Contacter ${expert.nom}`} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div ref={modalRef} className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
 
         <div className="sticky top-0 bg-white z-10 px-7 py-5 border-b-2 border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-black ${expert.avatarBg}`}>
+            <div data-voix="" className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-black ${expert.avatarBg}`}>
               {expert.initiales}
             </div>
             <div>

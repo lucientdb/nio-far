@@ -12,6 +12,7 @@ import type { LucideIcon } from "lucide-react";
 import { getAnnuaireServices, type AnnuaireService } from "@/services/annuaire";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import StructuresUtiles from "@/components/StructuresUtiles";
+import { enMinuscule, enumerer, phraseHoraires, phraseLieu } from "@/lib/voix/phrases";
 
 // ---- Types ----
 type Service = {
@@ -106,6 +107,22 @@ function ServiceCardSkeleton() {
   );
 }
 
+// ---- Phrases du lecteur d'écran ----
+const LE_SERVICE = { nom: "Le service" };
+
+/** Sans sigle officiel, l'affichage montre les trois premières lettres du nom : inutile à l'oreille. */
+const sigleOfficiel = (s: Service) => (s.nom.toUpperCase().startsWith(s.sigle) ? null : s.sigle);
+
+function direTitre(s: Service) {
+  const sigle = sigleOfficiel(s);
+  return `${s.nom}${sigle ? `, ou ${sigle}` : ""}.${s.gratuit ? " Ce service est gratuit." : ""}${s.nouveau ? " Il vient d'être ajouté." : ""}`;
+}
+
+function direMissions(s: Service, max = s.missions.length) {
+  const reste = s.missions.length - max;
+  return `Ce service propose : ${enumerer([...s.missions.slice(0, max).map(enMinuscule), ...(reste > 0 ? [`${reste} autre${reste > 1 ? "s" : ""} mission${reste > 1 ? "s" : ""}`] : [])])}.`;
+}
+
 // ---- Composant carte service ----
 function ServiceCard({
   service,
@@ -123,7 +140,7 @@ function ServiceCard({
           <service.icon size={22} className={service.iconColor} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
+          <div data-voix={direTitre(service)} className="flex items-start justify-between gap-2">
             <span className="text-lg font-black text-gray-900">{service.sigle}</span>
             <div className="flex items-center gap-1.5 flex-wrap justify-end">
               {service.gratuit && (
@@ -138,7 +155,7 @@ function ServiceCard({
               )}
             </div>
           </div>
-          <p className="text-sm font-semibold text-gray-500 leading-tight mt-0.5 line-clamp-1">
+          <p data-voix="" className="text-sm font-semibold text-gray-500 leading-tight mt-0.5 line-clamp-1">
             {service.nom}
           </p>
         </div>
@@ -150,7 +167,7 @@ function ServiceCard({
       </p>
 
       {/* Missions courtes */}
-      <div className="flex flex-col gap-1.5">
+      <div data-voix={service.missions.length ? direMissions(service, 2) : ""} className="flex flex-col gap-1.5">
         {service.missions.slice(0, 2).map((m, i) => (
           <div key={i} className="flex items-start gap-2">
             <CheckCircle size={13} className={`${service.iconColor} flex-shrink-0 mt-0.5`} />
@@ -165,7 +182,7 @@ function ServiceCard({
       </div>
 
       {/* Villes */}
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div data-voix={phraseLieu(LE_SERVICE, service.villes)} className="flex items-center gap-1.5 flex-wrap">
         <MapPin size={13} className="text-gray-400 flex-shrink-0" />
         {service.villes.map(v => (
           <span key={v} className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
@@ -177,13 +194,13 @@ function ServiceCard({
       {/* Footer */}
       <div className="flex items-center justify-between pt-3 border-t-2 border-gray-100">
         {service.horaires && (
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-gray-400">
+          <span data-voix={phraseHoraires({ nom: "Il" }, service.horaires)} className="flex items-center gap-1.5 text-sm font-semibold text-gray-400">
             <Clock size={13} /> {service.horaires}
           </span>
         )}
         <button
           onClick={() => onSelect(service)}
-          aria-label={`Voir les détails de ${service.sigle}`}
+          aria-label={`Voir les détails : ${sigleOfficiel(service) ?? service.nom}`}
           className="flex items-center gap-1.5 text-sm font-black text-gray-900 border-2 border-gray-900 px-4 py-2 rounded-xl hover:bg-gray-900 hover:text-white transition-all ml-auto group-hover:bg-gray-900 group-hover:text-white"
         >
           Voir les détails <ChevronRight size={14} />
@@ -208,7 +225,7 @@ function ModalService({
   const modalRef = useClickOutside<HTMLDivElement>(handleClose);
   
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" aria-label={service.nom} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div ref={modalRef} className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
 
         {/* Header sticky */}
@@ -218,8 +235,8 @@ function ModalService({
               <service.icon size={26} className={service.iconColor} />
             </div>
             <div>
-              <h2 className="text-xl font-black text-gray-900">{service.sigle}</h2>
-              <p className="text-sm font-semibold text-gray-400 leading-snug mt-0.5">
+              <h2 data-voix={direTitre(service)} className="text-xl font-black text-gray-900">{service.sigle}</h2>
+              <p data-voix="" className="text-sm font-semibold text-gray-400 leading-snug mt-0.5">
                 {service.nom}
               </p>
             </div>
@@ -236,7 +253,7 @@ function ModalService({
         <div className="px-7 py-6 flex flex-col gap-6">
 
           {/* Badges */}
-          <div className="flex flex-wrap gap-2">
+          <div data-voix={`Catégorie : ${categories.find(c => c.value === service.categorie)?.label ?? service.categorie}.`} className="flex flex-wrap gap-2">
             {service.gratuit && (
               <span className="text-sm font-black px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800">
                 Gratuit
@@ -264,10 +281,10 @@ function ModalService({
 
           {/* Missions */}
           <div>
-            <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">
+            <p data-voix="" className="text-xs font-black text-gray-400 uppercase tracking-widest mb-3">
               Missions & services proposés
             </p>
-            <div className="flex flex-col gap-2.5">
+            <div data-voix={direMissions(service)} className="flex flex-col gap-2.5">
               {service.missions.map((m, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <CheckCircle size={16} className={`${service.iconColor} flex-shrink-0 mt-0.5`} />
@@ -284,7 +301,7 @@ function ModalService({
             </p>
             <div className="flex flex-col gap-3">
               {service.contact.adresse && (
-                <div className="flex items-start gap-3">
+                <div data-voix={`L'adresse est : ${service.contact.adresse}.`} className="flex items-start gap-3">
                   <MapPin size={16} className="text-gray-400 flex-shrink-0 mt-0.5" />
                   <span className="text-base font-semibold text-gray-700">
                     {service.contact.adresse}
@@ -292,14 +309,14 @@ function ModalService({
                 </div>
               )}
               {service.horaires && (
-                <div className="flex items-center gap-3">
+                <div data-voix={phraseHoraires(LE_SERVICE, service.horaires)} className="flex items-center gap-3">
                   <Clock size={16} className="text-gray-400 flex-shrink-0" />
                   <span className="text-base font-semibold text-gray-700">
                     {service.horaires}
                   </span>
                 </div>
               )}
-              <div className="flex items-center gap-2 flex-wrap pt-1">
+              <div data-voix={phraseLieu(LE_SERVICE, service.villes)} className="flex items-center gap-2 flex-wrap pt-1">
                 <MapPin size={13} className="text-gray-400" />
                 <span className="text-sm font-black text-gray-500">Disponible à :</span>
                 {service.villes.map(v => (
@@ -320,6 +337,7 @@ function ModalService({
               {service.contact.telephone && (
                 <a
                   href={`tel:${service.contact.telephone}`}
+                  aria-label={`Téléphoner au ${service.contact.telephone}`}
                   className="flex items-center gap-3 p-3.5 bg-white border-2 border-gray-200 rounded-xl hover:border-gray-900 transition-colors group"
                 >
                   <Phone size={18} className="text-gray-400 group-hover:text-gray-900 flex-shrink-0" />
@@ -332,6 +350,7 @@ function ModalService({
               {service.contact.email && (
                 <a
                   href={`mailto:${service.contact.email}`}
+                  aria-label={`Écrire à ${service.contact.email}`}
                   className="flex items-center gap-3 p-3.5 bg-white border-2 border-gray-200 rounded-xl hover:border-gray-900 transition-colors group"
                 >
                   <Mail size={18} className="text-gray-400 group-hover:text-gray-900 flex-shrink-0" />

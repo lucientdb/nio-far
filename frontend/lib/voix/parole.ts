@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { extraireBlocs, marquerBloc, type Bloc } from "./lecture";
+import { prononcer } from "./phrases";
+import { extraireBlocs, marquerBloc, racineLecture, type Bloc } from "./lecture";
 
 /**
  * Moteur de lecture à voix haute (synthèse vocale du navigateur).
@@ -85,7 +86,7 @@ function choisirVoix(): SpeechSynthesisVoice | null | "refus" {
 
 /** Phrases courtes : Chrome coupe les énoncés de plus de 15 secondes environ. */
 export function decouper(texte: string, max = 180): string[] {
-  const phrases = texte.replace(/\s+/g, " ").trim().match(/[^.!?;:…]+[.!?;:…]*\s*/g) ?? [];
+  const phrases = prononcer(texte).match(/[^.!?;:…]+[.!?;:…]*\s*/g) ?? [];
   const sortie: string[] = [];
   let courant = "";
   const pousser = () => {
@@ -198,7 +199,7 @@ function lireDepuis(index: number, depuisMorceau = 0) {
 /** Lit la page, ou seulement le texte sélectionné. Renvoie faux s'il n'y a rien à lire. */
 export function lirePage(): boolean {
   if (!syntheseDisponible()) return false;
-  const racine = document.getElementById("main-content");
+  const racine = racineLecture();
   if (!racine) return false;
   const selection = window.getSelection();
   const texte = selection?.toString().trim() ?? "";

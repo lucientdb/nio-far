@@ -11,6 +11,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { AMENAGEMENTS, CATEGORIES_EVENEMENT, STATUTS, formatPeriode } from "@/lib/editorial";
 import { getApiBaseUrl } from "@/lib/config";
 import { getEvenement, type Evenement } from "@/services/evenements";
+import { enMinuscule, phraseLieu } from "@/lib/voix/phrases";
 
 export default function EvenementPage() {
   const id = Number(useParams().id);
@@ -30,11 +31,11 @@ export default function EvenementPage() {
 
   const passe = new Date(e.fin).getTime() < maintenant;
   const infos = [
-    { icon: Clock, label: "Date et heure", valeur: formatPeriode(e.debut, e.fin) },
-    ...(e.ville || e.lieu ? [{ icon: MapPin, label: "Lieu", valeur: [e.lieu, e.ville].filter(Boolean).join(", ") }] : []),
-    ...(e.en_ligne ? [{ icon: Video, label: "En ligne", valeur: e.ville ? "Peut aussi être suivi à distance" : "Uniquement à distance" }] : []),
-    { icon: Users, label: "Organisé par", valeur: e.organisateur },
-    { icon: Wallet, label: "Participation", valeur: e.gratuit ? "Gratuite" : "Payante" },
+    { icon: Clock, label: "Date et heure", valeur: formatPeriode(e.debut, e.fin), voix: `L'événement a lieu ${/^Du /.test(formatPeriode(e.debut, e.fin)) ? enMinuscule(formatPeriode(e.debut, e.fin)) : `le ${formatPeriode(e.debut, e.fin)}`}.` },
+    ...(e.ville || e.lieu ? [{ icon: MapPin, label: "Lieu", valeur: [e.lieu, e.ville].filter(Boolean).join(", "), voix: e.lieu ? `Lieu : ${[e.lieu, e.ville].filter(Boolean).join(", à ")}.` : phraseLieu({ nom: "Il" }, e.ville ?? "").replace("est situé", "se tient") }] : []),
+    ...(e.en_ligne ? [{ icon: Video, label: "En ligne", valeur: e.ville ? "Peut aussi être suivi à distance" : "Uniquement à distance", voix: e.ville ? "Il peut aussi être suivi à distance." : "Il se suit uniquement à distance." }] : []),
+    { icon: Users, label: "Organisé par", valeur: e.organisateur, voix: `Il est organisé par ${e.organisateur}.` },
+    { icon: Wallet, label: "Participation", valeur: e.gratuit ? "Gratuite" : "Payante", voix: `La participation est ${e.gratuit ? "gratuite" : "payante"}.` },
   ];
 
   return (
@@ -52,8 +53,8 @@ export default function EvenementPage() {
           {passe && <p className="mt-4 rounded-xl bg-gray-100 px-4 py-3 font-bold text-gray-800">Cet événement est terminé.</p>}
 
           <dl className="my-8 grid gap-5 border-y-2 border-gray-100 py-6 sm:grid-cols-2">
-            {infos.map(({ icon: Icon, label, valeur }) => (
-              <div key={label} className="flex gap-3">
+            {infos.map(({ icon: Icon, label, valeur, voix }) => (
+              <div key={label} data-voix={voix} className="flex gap-3">
                 <Icon size={22} className="mt-0.5 flex-shrink-0 text-emerald-700" aria-hidden="true" />
                 <div>
                   <dt className="text-sm font-bold text-gray-600">{label}</dt>

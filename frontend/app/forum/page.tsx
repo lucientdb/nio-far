@@ -10,10 +10,12 @@ import { searchUsers } from "@/services/users";
 import { getStoredUser, isAuthenticated } from "@/lib/auth";
 import { useRouter } from "next/navigation";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { compter, enMinuscule } from "@/lib/voix/phrases";
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime();
   const hours = Math.floor(diff / 3600000);
+  if (hours < 1) return "Il y a moins d'une heure";
   if (hours < 24) return `Il y a ${hours}h`;
   const days = Math.floor(hours / 24);
   return `Il y a ${days}j`;
@@ -201,7 +203,7 @@ export default function ForumPage() {
                   }`}
                 >
                   {f.titre}
-                  <span className="block text-xs text-gray-400 font-normal">{f.posts_count} sujets</span>
+                  <span className="block text-xs text-gray-400 font-normal">{f.posts_count} sujet{f.posts_count > 1 ? "s" : ""}</span>
                 </button>
               ))}
             </div>
@@ -244,20 +246,21 @@ export default function ForumPage() {
                         {post.titre}
                       </h3>
                     </Link>
-                    <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
+                    <p data-voix={`Sujet proposé par ${post.auteur.prenom} ${post.auteur.nom}, ${enMinuscule(timeAgo(post.cree_le))}.`} className="text-sm text-gray-500 mt-1 flex items-center gap-2">
                       <span className="font-semibold">{post.auteur.prenom} {post.auteur.nom}</span>
                       <Clock size={12} />
                       {timeAgo(post.cree_le)}
                     </p>
                     <p className="text-gray-600 mt-2 line-clamp-2">{post.contenu}</p>
                   </div>
-                  <Link href={`/forum/post/${post.id}`}>
+                  <Link href={`/forum/post/${post.id}`} aria-hidden="true" tabIndex={-1}>
                     <ChevronRight className="text-gray-300" size={20} />
                   </Link>
                 </div>
                 <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
                   <button
                     onClick={() => handleLike(post.id)}
+                    aria-label={`${post.liked_by_me ? "Retirer mon j'aime" : "J'aime"}, ${compter(post.likes_count, "mention", true)}`}
                     className={`flex items-center gap-1.5 text-sm font-bold ${
                       post.liked_by_me ? "text-red-500" : "text-gray-500 hover:text-red-500"
                     }`}
@@ -267,6 +270,7 @@ export default function ForumPage() {
                   </button>
                   <button
                     onClick={() => openShareModal(post.id)}
+                    aria-label={`Partager, ${compter(post.shares_count, "partage")}`}
                     className="flex items-center gap-1.5 text-sm font-bold text-gray-500 hover:text-emerald-600"
                   >
                     <Share2 size={16} />
